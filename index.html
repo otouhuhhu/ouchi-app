@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d9488" />
+  <title>おうちアプリ</title>
+  <meta name="apple-mobile-web-app-title" content="おうちアプリ" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --teal-50: #f0fdfa;
+      --teal-100: #ccfbf1;
+      --teal-200: #99f6e4;
+      --teal-600: #0d9488;
+      --teal-700: #0f766e;
+      --sky-50: #f0f9ff;
+      --sky-100: #e0f2fe;
+      --sky-200: #bae6fd;
+      --sky-600: #0284c7;
+      --sky-700: #0369a1;
+      --amber-50: #fffbeb;
+      --amber-200: #fde68a;
+      --amber-800: #92400e;
+      --emerald-50: #ecfdf5;
+      --emerald-200: #a7f3d0;
+      --emerald-700: #047857;
+      --red-50: #fef2f2;
+      --red-100: #fee2e2;
+      --red-600: #dc2626;
+      --red-700: #b91c1c;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-400: #94a3b8;
+      --slate-500: #64748b;
+      --slate-600: #475569;
+      --slate-700: #334155;
+      --slate-800: #1e293b;
+      --white: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100dvh;
+      overflow: hidden;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background: var(--slate-200);
+      color: var(--slate-800);
+    }
+    body { display: flex; align-items: center; justify-content: center; }
+    @media (min-width: 640px) { body { padding: 16px; } }
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      max-height: 100dvh;
+      background: var(--slate-50);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (min-width: 640px) {
+      .app-shell {
+        height: min(820px, calc(100dvh - 56px));
+        border-radius: 32px;
+        border: 8px solid var(--slate-800);
+        box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.35);
+      }
+    }
+    .screen { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 24px; }
+    .login-screen { justify-content: space-between; background: linear-gradient(180deg, var(--teal-50), var(--white), var(--sky-50)); text-align: center; }
+    .logo-box {
+      width: 68px; height: 68px; margin: 36px auto 14px; border-radius: 18px;
+      background: linear-gradient(135deg, var(--teal-600), var(--sky-600));
+      color: var(--white); display: flex; align-items: center; justify-content: center;
+      font-size: 32px; box-shadow: 0 10px 20px rgba(13, 148, 136, 0.25);
+    }
+    .login-title { font-size: 22px; font-weight: 700; margin: 0; color: var(--slate-800); }
+    .login-desc { font-size: 13px; color: var(--slate-500); line-height: 1.6; margin: 8px 0 0; }
+    .login-center { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 24px 0; }
+    .config-warn {
+      width: 100%; text-align: left; font-size: 11px; line-height: 1.5;
+      padding: 10px 12px; border-radius: 12px;
+      background: var(--amber-50); border: 1px solid var(--amber-200); color: var(--amber-800);
+    }
+    .forbidden-screen { justify-content: center; align-items: center; text-align: center; background: var(--red-50); }
+    .forbidden-icon {
+      width: 56px; height: 56px; border-radius: 999px; background: var(--red-100);
+      color: var(--red-600); display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 700; margin-bottom: 12px;
+    }
+    .main-app { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+    .header {
+      background: var(--white); border-bottom: 1px solid var(--slate-200);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0; z-index: 20;
+    }
+    .header-left { min-width: 0; }
+    .header-title { font-size: 16px; font-weight: 700; margin: 0; color: var(--slate-800); }
+    .header-user { font-size: 11px; color: var(--slate-400); margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+    .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      padding: 6px 9px; font-size: 12px; font-weight: 600; color: var(--slate-600);
+      background: var(--slate-100); border: 1px solid var(--slate-200); border-radius: 8px; cursor: pointer;
+    }
+    .content-area { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; scrollbar-width: none; }
+    .content-area::-webkit-scrollbar { display: none; }
+    .subtabs {
+      display: flex; background: var(--white); border-bottom: 1px solid var(--slate-200);
+      margin: -14px -14px 12px; padding: 4px 14px 0;
+    }
+    .subtab-btn {
+      flex: 1; padding: 10px 0; font-size: 12px; font-weight: 700; background: transparent;
+      border: none; border-bottom: 2px solid transparent; color: var(--slate-400); cursor: pointer;
+    }
+    .subtab-btn.active { color: var(--teal-700); border-bottom-color: var(--teal-600); }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .seg-group { display: inline-flex; background: var(--slate-200); padding: 3px; border-radius: 10px; flex-shrink: 0; }
+    .seg-btn { padding: 5px 10px; font-size: 11px; font-weight: 600; border: none; border-radius: 8px; background: transparent; color: var(--slate-500); cursor: pointer; }
+    .seg-btn.active { background: var(--white); color: var(--teal-700); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .btn { border: none; border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--teal-600); color: var(--white); }
+    .btn-primary:hover { background: var(--teal-700); }
+    .btn-sky { background: var(--sky-50); color: var(--sky-700); border: 1px solid var(--sky-200); }
+    .btn-emerald { background: var(--emerald-50); color: var(--emerald-700); border: 1px solid var(--emerald-200); }
+    .btn-ghost { background: var(--slate-100); color: var(--slate-700); border: 1px solid var(--slate-200); }
+    .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+    .card-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; }
+    .card {
+      background: var(--white); border: 1px solid var(--slate-200); border-radius: 14px;
+      padding: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .todo-card { display: flex; align-items: flex-start; gap: 10px; }
+    .check-btn {
+      margin-top: 2px; width: 22px; height: 22px; border-radius: 999px;
+      border: 2px solid var(--slate-300); background: var(--white); color: var(--white);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      cursor: pointer; font-size: 12px; font-weight: 700;
+    }
+    .check-btn.done { background: var(--teal-600); border-color: var(--teal-600); }
+    .card-body { flex: 1; min-width: 0; }
+    .card-title { font-size: 13px; font-weight: 700; color: var(--slate-800); word-break: break-word; }
+    .card-title.done { text-decoration: line-through; color: var(--slate-400); }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .tag { padding: 2px 8px; font-size: 10px; font-weight: 600; border-radius: 999px; background: var(--slate-100); color: var(--slate-600); }
+    .tag-teal { background: var(--teal-50); color: var(--teal-700); }
+    .tag-sky { background: var(--sky-50); color: var(--sky-700); }
+    .tag-amber { background: var(--amber-50); color: var(--amber-800); }
+    .tag-red { background: var(--red-100); color: var(--red-700); }
+    .tag-emerald { background: var(--emerald-50); color: var(--emerald-700); }
+    .inv-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .inv-controls { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .qty-btn { width: 28px; height: 28px; border-radius: 8px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .qty-minus { background: var(--slate-100); color: var(--slate-700); }
+    .qty-plus { background: var(--teal-600); color: var(--white); }
+    .qty-val { width: 22px; text-align: center; font-size: 13px; font-weight: 700; }
+    .cat-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--slate-500); padding: 6px 4px 2px; }
+    .search-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .input, .select {
+      width: 100%; padding: 8px 10px; font-size: 13px;
+      border: 1px solid var(--slate-300); border-radius: 10px; background: var(--white); color: var(--slate-800);
+    }
+    .search-input { flex: 1; padding: 7px 10px; font-size: 12px; }
+    .bottom-nav {
+      background: var(--white); border-top: 1px solid var(--slate-200);
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      height: 64px; flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); z-index: 30;
+    }
+    .nav-btn {
+      border: none; background: transparent; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2px; color: var(--slate-400); cursor: pointer;
+    }
+    .nav-btn.active { color: var(--teal-600); }
+    .nav-icon { font-size: 20px; line-height: 1; }
+    .nav-label { font-size: 10px; font-weight: 700; }
+    .modal-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 40; display: flex; align-items: flex-end; }
+    .modal-sheet {
+      background: var(--white); width: 100%; border-radius: 24px 24px 0 0; padding: 18px;
+      max-height: 88%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .close-btn { border: none; background: transparent; color: var(--slate-500); font-size: 13px; cursor: pointer; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .privacy-banner {
+      background: var(--amber-50); border: 1px solid var(--amber-200); color: var(--amber-800);
+      border-radius: 12px; padding: 10px 12px; font-size: 11px; line-height: 1.5;
+    }
+    .ai-item-box { border: 1px solid var(--slate-200); background: var(--slate-50); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .city-summary { font-size: 12px; color: var(--slate-600); line-height: 1.5; margin: 4px 0 8px; }
+    .city-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .city-link { font-size: 11px; font-weight: 600; color: var(--sky-600); }
+    .empty { text-align: center; font-size: 12px; color: var(--slate-400); padding: 28px 0; }
+    .loading-overlay {
+      position: absolute; inset: 0; background: rgba(255, 255, 255, 0.72);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; z-index: 50; font-size: 12px; font-weight: 600; color: var(--teal-700);
+    }
+    .spinner {
+      border: 3px solid rgba(13, 148, 136, 0.2); border-top-color: var(--teal-600);
+      border-radius: 9999px; width: 24px; height: 24px; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast {
+      position: absolute; bottom: 78px; left: 50%; transform: translateX(-50%);
+      background: var(--slate-800); color: var(--white); font-size: 12px; font-weight: 600;
+      padding: 9px 16px; border-radius: 999px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      z-index: 60; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hidden { display: none !important; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-label { font-size: 11px; font-weight: 700; color: var(--slate-600); display: block; }
+    .field-hint { font-size: 10px; font-weight: 400; color: var(--slate-400); margin-left: 4px; }
+    .tag-gray { background: var(--slate-100); color: var(--slate-600); }
+  </style>
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- 1. ログイン画面 -->
+    <section id="login-screen" class="screen login-screen">
+      <div>
+        <div class="logo-box">🏠</div>
+        <h1 class="login-title">おうちアプリ</h1>
+        <p class="login-desc">夫婦2人専用の家庭内To-Do・在庫・市情報PWA<br />許可されたGoogleアカウントでログインしてください</p>
+      </div>
+      <div class="login-center">
+        <div id="gis-button-container"></div>
+        <div id="login-status" style="font-size:12px;color:#64748b;"></div>
+        <div id="config-warning" class="config-warn hidden">
+          <strong>設定が必要です：</strong><code>index.html</code> 内の <code>CONFIG.GAS_WEBAPP_URL</code> と <code>CONFIG.GOOGLE_CLIENT_ID</code> を本番値に置き換えてください。
+        </div>
+      </div>
+      <p style="font-size:11px;color:#94a3b8;margin:0;">Powered by Google Apps Script + Google Sheets + Gemini API</p>
+    </section>
+
+    <!-- 2. アクセス拒否画面（403） -->
+    <section id="forbidden-screen" class="screen forbidden-screen hidden">
+      <div class="forbidden-icon">!</div>
+      <h2 style="font-size:17px;margin:0;">アクセス権限がありません (403)</h2>
+      <p id="forbidden-message" style="font-size:13px;color:#64748b;margin:8px 0 18px;">許可された2名のGoogleアカウントでのみ利用できます。</p>
+      <button type="button" class="btn btn-primary" data-action="logout">ログアウトしてやり直す</button>
+    </section>
+
+    <!-- 3. メインアプリ画面 -->
+    <div id="main-app" class="main-app hidden">
+      <header class="header">
+        <div class="header-left">
+          <h1 id="header-title" class="header-title">To-Do</h1>
+          <p id="header-user" class="header-user"></p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="icon-btn" title="再読み込み" data-action="sync-all">↻</button>
+          <button type="button" class="icon-btn" title="ログアウト" data-action="logout">ログアウト</button>
+        </div>
+      </header>
+
+      <main id="content-area" class="content-area"></main>
+
+      <!-- ボトムナビ（常時表示・3タブ構成：ISS-006） -->
+      <nav class="bottom-nav" aria-label="メインナビゲーション">
+        <button type="button" class="nav-btn active" data-tab="todo">
+          <span class="nav-icon">✅</span>
+          <span class="nav-label">To-Do</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="inventory">
+          <span class="nav-icon">📦</span>
+          <span class="nav-label">在庫</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="city">
+          <span class="nav-icon">🏛️</span>
+          <span class="nav-label">市情報</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- To-Do追加/編集モーダル（ISS-020：項目ラベル付与） -->
+    <div id="todo-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="todo-modal-title" class="modal-title">To-Doを追加</h3>
+          <button type="button" class="close-btn" data-action="close-modal" data-target="todo-modal">閉じる</button>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="todo-title-input">タイトル<span class="field-hint">必須</span></label>
+          <input id="todo-title-input" class="input" type="text" placeholder="例：粗大ごみ申込" />
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="todo-category-input">カテゴリ</label>
+            <select id="todo-category-input" class="select">
+              <option value="役所・手続き">役所・手続き</option>
+              <option value="育児">育児</option>
+              <option value="家事">家事</option>
+              <option value="支払い">支払い</option>
+              <option value="その他">その他</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="todo-assignee-input">担当</label>
+            <select id="todo-assignee-input" class="select">
+              <option value="どちらでも">どちらでも</option>
+              <option value="将弥">将弥</option>
+              <option value="ひなこ">ひなこ</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="todo-due-input">期限<span class="field-hint">任意</span></label>
+          <input id="todo-due-input" class="input" type="date" />
+        </div>
+        <button type="button" id="todo-modal-submit-btn" class="btn btn-primary" data-action="submit-todo">保存する</button>
+      </div>
+    </div>
+
+    <!-- 買い物追加/編集モーダル（ISS-020：ラベル付与 / ISS-022：単位削除） -->
+    <div id="shopping-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="shopping-modal-title" class="modal-title">買うものを追加</h3>
+          <button type="button" class="close-btn" data-action="close-modal" data-target="shopping-modal">閉じる</button>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="shopping-title-input">品目名<span class="field-hint">必須</span></label>
+          <input id="shopping-title-input" class="input" type="text" placeholder="例：牛乳" />
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="shopping-store-input">購入予定の店</label>
+            <select id="shopping-store-input" class="select">
+              <option value="イオン">イオン</option>
+              <option value="オーケー">オーケー</option>
+              <option value="いなげや">いなげや</option>
+              <option value="マツキヨ">マツキヨ</option>
+              <option value="西松屋">西松屋</option>
+              <option value="Amazon">Amazon</option>
+              <option value="未定">未定</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="shopping-assignee-input">担当</label>
+            <select id="shopping-assignee-input" class="select">
+              <option value="どちらでも">どちらでも</option>
+              <option value="将弥">将弥</option>
+              <option value="ひなこ">ひなこ</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="shopping-qty-input">数量</label>
+          <input id="shopping-qty-input" class="input" type="number" min="1" value="1" placeholder="例：1" />
+        </div>
+        <button type="button" id="shopping-modal-submit-btn" class="btn btn-primary" data-action="submit-shopping">買い物リストに保存</button>
+      </div>
+    </div>
+
+    <!-- 在庫手動追加モーダル（ISS-019：既存/新規カテゴリ対応・ISS-020：ラベル付与） -->
+    <div id="inventory-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 class="modal-title">在庫を手動追加</h3>
+          <button type="button" class="close-btn" data-action="close-modal" data-target="inventory-modal">閉じる</button>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="inv-name-input">品目名<span class="field-hint">必須（容量を除いた名称）</span></label>
+          <input id="inv-name-input" class="input" type="text" placeholder="例：牛乳、おむつ" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="inv-category-select">カテゴリ<span class="field-hint">既存選択または新規追加</span></label>
+          <select id="inv-category-select" class="select"></select>
+        </div>
+        <div id="inv-new-category-group" class="field-group hidden">
+          <label class="field-label" for="inv-new-category-input">新規カテゴリ名<span class="field-hint">最大20文字</span></label>
+          <input id="inv-new-category-input" class="input" type="text" maxlength="20" placeholder="例：ベビー用品" />
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="inv-qty-input">数量</label>
+            <input id="inv-qty-input" class="input" type="number" min="1" value="1" placeholder="例：1" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="inv-unit-input">単位<span class="field-hint">任意</span></label>
+            <input id="inv-unit-input" class="input" type="text" value="個" placeholder="例：個、本、ロール" />
+          </div>
+        </div>
+        <button type="button" id="inv-modal-submit-btn" class="btn btn-primary" data-action="submit-inventory">在庫に追加する</button>
+      </div>
+    </div>
+
+    <!-- 在庫から買い物ピッカーモーダル（ISS-020：ラベル付与） -->
+    <div id="inventory-picker-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 class="modal-title">在庫から選ぶ</h3>
+          <button type="button" class="close-btn" data-action="close-modal" data-target="inventory-picker-modal">閉じる</button>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="picker-search-input">品目名で検索</label>
+          <input id="picker-search-input" class="input" type="text" placeholder="例：牛乳、おむつ" />
+        </div>
+        <div id="picker-inventory-list" class="card-list" style="max-height:260px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <!-- AI画像選択モーダル（ISS-016：個人情報マスキング注意バナー付き） -->
+    <div id="ai-choice-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="ai-choice-title" class="modal-title">AI画像取り込み</h3>
+          <button type="button" class="close-btn" data-action="close-modal" data-target="ai-choice-modal">閉じる</button>
+        </div>
+        <div class="privacy-banner" role="note">
+          <strong>⚠️ 個人情報マスキングのお願い</strong><br />
+          マイナンバー・口座番号・暗証番号・カード番号などは付箋等で隠すかトリミングして撮影してください。撮影した画像はAI解析後に破棄され、アプリ内には保存されません。
+        </div>
+        <button type="button" class="btn btn-primary" data-action="trigger-ai" data-source="camera">📷 写真を撮影する</button>
+        <button type="button" class="btn btn-sky" data-action="trigger-ai" data-source="gallery">🖼️ 画像からアップロード</button>
+      </div>
+    </div>
+
+    <!-- 隠しファイル入力 -->
+    <input id="ai-input-camera" type="file" accept="image/*" capture="environment" class="hidden" />
+    <input id="ai-input-gallery" type="file" accept="image/*" class="hidden" />
+
+    <!-- AI解析結果 目視確認・編集モーダル（ISS-007） -->
+    <div id="ai-review-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="ai-review-title" class="modal-title">AI解析結果の確認・編集</h3>
+          <button type="button" class="close-btn" data-action="close-modal" data-target="ai-review-modal">閉じる</button>
+        </div>
+        <p style="font-size:11px;color:#64748b;margin:0;">内容を目視で確認し、必要に応じて修正してから登録してください。</p>
+        <div id="ai-review-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <button type="button" class="btn btn-primary" data-action="confirm-ai-review">確認して登録する</button>
+      </div>
+    </div>
+
+    <!-- ローディング・トースト -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+      <div class="spinner"></div>
+      <div id="loading-text">同期中...</div>
+    </div>
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbztiFdZJHJXX6SQvKoqi3f9OpKC9t5F5lwIjf6lbb_BlQ0iMTnB1S7-i8UjL-tnsC71/exec',
+      GOOGLE_CLIENT_ID: '1076812033304-9qmk4k8m4au6r4ogivsu9836depli94v.apps.googleusercontent.com',
+    };
+
+    const state = {
+      idToken: sessionStorage.getItem('futari_id_token') || '',
+      userEmail: sessionStorage.getItem('futari_user_email') || '',
+      tab: 'todo',
+      todoSubTab: 'todo',
+      todoFilter: 'open',
+      editingTodoId: null,
+      editingShoppingId: null,
+      inventoryView: 'category',
+      inventorySearch: '',
+      pendingAiMode: null,
+      pendingAiItems: [],
+      todos: [],
+      inventory: [],
+      city: { digests: [], vacancy: [] },
+    };
+
+    let toastTimer;
+
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/`/g, '&#96;');
+    }
+
+    function safeUrl(raw) {
+      try {
+        const u = new URL(String(raw || '').trim());
+        return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function isTodoDone(t) {
+      const st = String(t && t.status != null ? t.status : '').toLowerCase();
+      return st === 'done' || t.done === true || String(t.done || '').toLowerCase() === 'true';
+    }
+
+    function isShoppingItem(t) {
+      return t.type === 'shopping' || t.category === '買い物';
+    }
+
+    function setLoading(show, text = '同期中...') {
+      document.getElementById('loading-text').textContent = text;
+      document.getElementById('loading-overlay').classList.toggle('hidden', !show);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    async function callGas(action, payload = {}, loadingMsg = '同期中...') {
+      setLoading(true, loadingMsg);
+      try {
+        const res = await fetch(CONFIG.GAS_WEBAPP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, idToken: state.idToken, payload }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          if (data.status === 401) {
+            showToast('ログイン期限切れです。再ログインしてください');
+            logout();
+            throw new Error(data.error || 'Unauthorized');
+          }
+          if (data.status === 403) {
+            showForbidden(data.error || 'アクセス権限がありません');
+            throw new Error(data.error || 'Forbidden');
+          }
+          throw new Error(data.error || 'APIエラーが発生しました');
+        }
+        return data;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function isJwtExpired(token) {
+      try {
+        const parts = String(token || '').split('.');
+        if (parts.length < 2) return true;
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (!payload.exp) return false;
+        return Date.now() >= (payload.exp * 1000) - 30000;
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function initGis() {
+      const isPlaceholder =
+        CONFIG.GAS_WEBAPP_URL.includes('YOUR_DEPLOY_ID') ||
+        CONFIG.GOOGLE_CLIENT_ID.includes('YOUR_OAUTH_CLIENT_ID');
+      if (isPlaceholder) {
+        document.getElementById('config-warning').classList.remove('hidden');
+      }
+      if (window.google && google.accounts && google.accounts.id && !isPlaceholder) {
+        google.accounts.id.initialize({
+          client_id: CONFIG.GOOGLE_CLIENT_ID,
+          callback: handleCredentialResponse,
+        });
+        google.accounts.id.renderButton(
+          document.getElementById('gis-button-container'),
+          { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 260 }
+        );
+      }
+      if (state.idToken) {
+        if (isJwtExpired(state.idToken)) {
+          logout();
+          showToast('ログイン有効期限が切れています。再ログインしてください');
+        } else {
+          enterApp();
+        }
+      }
+    }
+
+    function handleCredentialResponse(response) {
+      state.idToken = response.credential;
+      try {
+        const payload = JSON.parse(atob(state.idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        state.userEmail = payload.email || '';
+      } catch (e) {
+        state.userEmail = '';
+      }
+      sessionStorage.setItem('futari_id_token', state.idToken);
+      sessionStorage.setItem('futari_user_email', state.userEmail);
+      enterApp();
+    }
+
+    async function enterApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('forbidden-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      document.getElementById('header-user').textContent = state.userEmail;
+      await syncAll();
+    }
+
+    function showForbidden(msg) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('forbidden-screen').classList.remove('hidden');
+      document.getElementById('forbidden-message').textContent = msg;
+    }
+
+    function logout() {
+      state.idToken = '';
+      state.userEmail = '';
+      sessionStorage.removeItem('futari_id_token');
+      sessionStorage.removeItem('futari_user_email');
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('forbidden-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    async function syncAll() {
+      try {
+        const data = await callGas('getAll', {}, 'スプレッドシートと同期中...');
+        state.todos = data.todos || [];
+        state.inventory = data.inventory || [];
+        state.city = data.city || { digests: [], vacancy: [] };
+        render();
+      } catch (err) {
+        showToast('同期失敗: ' + (err && err.message ? err.message : '通信エラー'));
+      }
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      const titles = { todo: 'To-Do', inventory: '在庫', city: '市情報（武蔵村山市）' };
+      document.getElementById('header-title').textContent = titles[tab] || 'To-Do';
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      render();
+    }
+
+    function render() {
+      const area = document.getElementById('content-area');
+      if (state.tab === 'todo') area.innerHTML = renderTodoTab();
+      else if (state.tab === 'inventory') area.innerHTML = renderInventoryTab();
+      else area.innerHTML = renderCityTab();
+    }
+
+    function renderTodoTab() {
+      const isShop = state.todoSubTab === 'shopping';
+      const isOpen = state.todoFilter === 'open';
+      const list = (state.todos || []).filter(t => {
+        const shopMatch = isShop ? isShoppingItem(t) : !isShoppingItem(t);
+        const statusMatch = isOpen ? !isTodoDone(t) : isTodoDone(t);
+        return shopMatch && statusMatch;
+      });
+
+      const cards = list.length === 0
+        ? `<div class="empty">${isShop ? '買い物アイテムはありません' : '表示するTo-Doはありません'}</div>`
+        : list.map(t => {
+          const done = isTodoDone(t);
+          return `
+            <div class="card todo-card">
+              <button type="button" class="check-btn ${done ? 'done' : ''}" data-action="toggle-todo" data-id="${esc(t.id)}">${done ? '✓' : ''}</button>
+              <div class="card-body">
+                <div class="card-title ${done ? 'done' : ''}">${esc(t.title)}</div>
+                <div class="tags">
+                  ${isShop
+                    ? `${(t.shop || t.store) ? `<span class="tag tag-teal">店: ${esc(t.shop || t.store)}</span>` : ''}${(t.qty || t.quantity) ? `<span class="tag">数量: ${esc(t.qty || t.quantity)}</span>` : ''}`
+                    : `<span class="tag">${esc(t.category || 'その他')}</span>`}
+                  <span class="tag tag-sky">${esc(t.assignee || 'どちらでも')}</span>
+                  ${!isShop && t.due_date ? `<span class="tag tag-amber">期限: ${esc(String(t.due_date).slice(0, 10))}</span>` : ''}
+                </div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" data-action="${isShop ? 'edit-shop' : 'edit-todo'}" data-id="${esc(t.id)}">編集</button>
+            </div>
+          `;
+        }).join('');
+
+      return `
+        <div class="subtabs">
+          <button type="button" class="subtab-btn ${!isShop ? 'active' : ''}" data-action="set-subtab" data-val="todo">To-Do</button>
+          <button type="button" class="subtab-btn ${isShop ? 'active' : ''}" data-action="set-subtab" data-val="shopping">🛒 買い物リスト</button>
+        </div>
+        <div class="toolbar">
+          <div class="seg-group">
+            <button type="button" class="seg-btn ${isOpen ? 'active' : ''}" data-action="set-filter" data-val="open">未完了</button>
+            <button type="button" class="seg-btn ${!isOpen ? 'active' : ''}" data-action="set-filter" data-val="done">完了</button>
+          </div>
+          <div class="btn-row">
+            ${isShop
+              ? `<button type="button" class="btn btn-emerald btn-sm" data-action="open-picker">＋ 在庫から</button>
+                 <button type="button" class="btn btn-primary btn-sm" data-action="open-shop">＋ 追加</button>`
+              : `<button type="button" class="btn btn-sky btn-sm" data-action="open-ai" data-mode="document">📄 書類AI</button>
+                 <button type="button" class="btn btn-primary btn-sm" data-action="open-todo">＋ 追加</button>`}
+          </div>
+        </div>
+        <div class="card-list">${cards}</div>
+      `;
+    }
+
+    function buildInventoryListHtml() {
+      const q = (state.inventorySearch || '').trim().toLowerCase();
+      const order = ['食料', '調味料', '日用品', 'その他'];
+      const items = (state.inventory || []).filter(i => !q || String(i.name || '').toLowerCase().includes(q));
+      if (items.length === 0) return '<div class="empty">該当する在庫がありません</div>';
+
+      const card = i => `
+        <div class="card inv-row">
+          <div class="card-body">
+            <div class="card-title">${esc(i.name)}</div>
+            <div class="tags">
+              <span class="tag">${esc(i.category || 'その他')}</span>
+            </div>
+          </div>
+          <div class="inv-controls">
+            <button type="button" class="btn btn-emerald btn-sm" data-action="inv-to-shop" data-id="${esc(i.id)}">🛒</button>
+            <button type="button" class="qty-btn qty-minus" data-action="adjust-stock" data-id="${esc(i.id)}" data-delta="-1">−</button>
+            <span class="qty-val">${Number(i.qty || 0)}</span>
+            <button type="button" class="qty-btn qty-plus" data-action="adjust-stock" data-id="${esc(i.id)}" data-delta="1">＋</button>
+          </div>
+        </div>
+      `;
+
+      const groups = {};
+      items.forEach(i => {
+        const c = i.category || 'その他';
+        if (!groups[c]) groups[c] = [];
+        groups[c].push(i);
+      });
+      return Object.keys(groups).sort((a, b) => {
+        const pa = order.indexOf(a) === -1 ? 99 : order.indexOf(a);
+        const pb = order.indexOf(b) === -1 ? 99 : order.indexOf(b);
+        return pa - pb;
+      }).map(cat => `
+        <div class="cat-header"><span>${esc(cat)}</span><span>${groups[cat].length}点</span></div>
+        <div class="card-list" style="padding-bottom:6px;">${groups[cat].map(card).join('')}</div>
+      `).join('');
+    }
+
+    function updateInventoryListOnly() {
+      const container = document.getElementById('inventory-list-container');
+      if (container) container.innerHTML = buildInventoryListHtml();
+    }
+
+    function renderInventoryTab() {
+      return `
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button type="button" class="btn btn-sky btn-sm" data-action="open-ai" data-mode="receipt">🧾 レシートAI解析</button>
+          <button type="button" class="btn btn-emerald btn-sm" data-action="open-ai" data-mode="product">📷 商品写真AI</button>
+          <button type="button" class="btn btn-primary btn-sm" data-action="open-inv-modal">＋ 手動追加</button>
+        </div>
+        <div class="search-row">
+          <input id="inventory-search-input" type="text" class="input search-input" style="width:100%;" value="${esc(state.inventorySearch)}" placeholder="品目名で検索（例: 牛乳、おむつ）" />
+        </div>
+        <div id="inventory-list-container">${buildInventoryListHtml()}</div>
+      `;
+    }
+
+    function renderCityTab() {
+      const digests = (state.city && state.city.digests) || [];
+      const weeklyMailEnabled = !(state.city && state.city.weeklyMailEnabled === false);
+      return `
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:12px;">週次メール配信（毎週月曜 9:00 JST）</strong>
+            <span class="tag ${weeklyMailEnabled ? 'tag-teal' : 'tag-gray'}">${weeklyMailEnabled ? '稼働中' : '停止中'}</span>
+          </div>
+          <div class="grid-2">
+            <button type="button" class="btn ${weeklyMailEnabled ? 'btn-ghost' : 'btn-emerald'} btn-sm" data-action="toggle-weekly-mail">${weeklyMailEnabled ? '週次メールを停止' : '週次メールを再開'}</button>
+            <button type="button" class="btn btn-primary btn-sm" data-action="run-city-sync">今すぐ手動取得</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:10px;background:#f8fafc;">
+          <strong style="font-size:12px;display:block;margin-bottom:6px;">取得対象ページ（武蔵村山市公式4ページ）</strong>
+          <ul style="margin:0;padding-left:16px;font-size:11px;line-height:1.7;color:#475569;">
+            <li><a class="city-link" href="${esc(safeUrl('https://www.city.musashimurayama.lg.jp/kosodate/index.html'))}" target="_blank" rel="noopener noreferrer">子育て情報トップ</a></li>
+            <li><a class="city-link" href="${esc(safeUrl('https://www.city.musashimurayama.lg.jp/kosodate/azukeru/1012423/1003790.html'))}" target="_blank" rel="noopener noreferrer">保育所等募集状況一覧表</a></li>
+            <li><a class="city-link" href="${esc(safeUrl('https://www.city.musashimurayama.lg.jp/kosodate/azukeru/1012423/index.html'))}" target="_blank" rel="noopener noreferrer">保育所等入所案内</a></li>
+            <li><a class="city-link" href="${esc(safeUrl('https://www.city.musashimurayama.lg.jp/kosodate/todoke/1016360/1014847.html'))}" target="_blank" rel="noopener noreferrer">産後ケア事業</a></li>
+          </ul>
+        </div>
+        <div class="card-list">
+          ${digests.length === 0
+            ? '<div class="empty">まだ週次取得データがありません。「今すぐ手動取得」を試してください。</div>'
+            : digests.map(d => {
+              const url = safeUrl(d.url);
+              const prio = d.priority || d.label || '参考';
+              return `
+                <div class="card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <span class="tag ${prio === '要対応' ? 'tag-red' : 'tag-sky'}">${esc(prio)}</span>
+                    <span style="font-size:10px;color:#94a3b8;">${esc(String(d.date || d.updatedDate || d.weekId || '').slice(0, 10))}</span>
+                  </div>
+                  <div class="card-title">${esc(d.title)}</div>
+                  <p class="city-summary">${esc(d.summary)}</p>
+                  <div class="city-foot">
+                    ${url ? `<a class="city-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">公式ページを開く</a>` : '<span></span>'}
+                    <button type="button" class="btn btn-emerald btn-sm" data-action="city-to-todo" data-title="${esc(d.title)}" data-url="${esc(url)}">＋ To-Doへ追加</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+        </div>
+      `;
+    }
+
+    function openTodoModal(id = null, preset = {}) {
+      state.editingTodoId = id;
+      const item = id ? state.todos.find(t => String(t.id) === String(id)) : null;
+      document.getElementById('todo-modal-title').textContent = item ? 'To-Doを編集' : 'To-Doを追加';
+      document.getElementById('todo-modal-submit-btn').textContent = item ? '変更を保存' : '追加する';
+      document.getElementById('todo-title-input').value = item ? (item.title || '') : (preset.title || '');
+      document.getElementById('todo-category-input').value = item ? (item.category || '役所・手続き') : (preset.category || '役所・手続き');
+      document.getElementById('todo-assignee-input').value = item ? (item.assignee || 'どちらでも') : (preset.assignee || 'どちらでも');
+      document.getElementById('todo-due-input').value = item ? String(item.due_date || '').slice(0, 10) : (preset.due_date || '');
+      document.getElementById('todo-modal').classList.remove('hidden');
+    }
+
+    function openShoppingModal(id = null, preset = {}) {
+      state.editingShoppingId = id;
+      const item = id ? state.todos.find(t => String(t.id) === String(id)) : null;
+      document.getElementById('shopping-modal-title').textContent = item ? '買い物アイテムを編集' : '買うものを追加';
+      document.getElementById('shopping-modal-submit-btn').textContent = item ? '変更を保存' : '買い物リストに保存';
+      document.getElementById('shopping-title-input').value = item ? String(item.title || '').replace(/ を買う$/, '') : (preset.name || '');
+      document.getElementById('shopping-store-input').value = item ? (item.shop || item.store || '未定') : '未定';
+      document.getElementById('shopping-assignee-input').value = item ? (item.assignee || 'どちらでも') : 'どちらでも';
+      document.getElementById('shopping-qty-input').value = item ? (item.qty || item.quantity || 1) : 1;
+      document.getElementById('shopping-modal').classList.remove('hidden');
+    }
+
+    const DEFAULT_INV_CATEGORIES = ['食料', '調味料', '日用品', 'その他'];
+
+    function getInventoryCategories() {
+      const set = new Set(DEFAULT_INV_CATEGORIES);
+      (state.inventory || []).forEach(i => {
+        const c = String(i.category || '').trim();
+        if (c) set.add(c);
+      });
+      return Array.from(set);
+    }
+
+    function openInventoryModal() {
+      document.getElementById('inv-name-input').value = '';
+      document.getElementById('inv-qty-input').value = '1';
+      document.getElementById('inv-unit-input').value = '個';
+      document.getElementById('inv-new-category-input').value = '';
+      const sel = document.getElementById('inv-category-select');
+      const cats = getInventoryCategories();
+      sel.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
+        '<option value="__new__">＋ 新規カテゴリを追加</option>';
+      document.getElementById('inv-new-category-group').classList.add('hidden');
+      document.getElementById('inventory-modal').classList.remove('hidden');
+    }
+
+    function filterPickerInventory() {
+      const q = (document.getElementById('picker-search-input').value || '').trim().toLowerCase();
+      const filtered = (state.inventory || []).filter(i => !q || String(i.name || '').toLowerCase().includes(q));
+      const list = document.getElementById('picker-inventory-list');
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty">該当する在庫がありません</div>';
+        return;
+      }
+      list.innerHTML = filtered.map(i => `
+        <div class="card inv-row" style="padding:9px 10px;">
+          <div class="card-body">
+            <div class="card-title">${esc(i.name)}</div>
+            <div style="font-size:10px;color:#64748b;">現在庫: ${Number(i.qty || 0)}${esc(i.unit || '')}</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-action="pick-inv" data-id="${esc(i.id)}">選択</button>
+        </div>
+      `).join('');
+    }
+
+    async function compressImage(file, maxSide = 1280, quality = 0.75) {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', quality).split(',')[1];
+    }
+
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function openAiReviewModal(mode, items) {
+      state.pendingAiMode = mode;
+      state.pendingAiItems = items;
+      const titles = {
+        document: '書類AI 抽出候補の確認・編集',
+        receipt: 'レシートAI 在庫反映の確認・編集',
+        product: '商品写真AI 在庫登録の確認・編集',
+      };
+      document.getElementById('ai-review-title').textContent = titles[mode] || 'AI解析結果の確認';
+      const container = document.getElementById('ai-review-list');
+      if (mode === 'document') {
+        container.innerHTML = items.map((it, idx) => `
+          <div class="ai-item-box">
+            <div class="field-group">
+              <label class="field-label" for="ai-doc-title-${idx}">タイトル<span class="field-hint">To-Do #${idx + 1}</span></label>
+              <input id="ai-doc-title-${idx}" class="input" data-ai-idx="${idx}" data-ai-field="title" value="${esc(it.title || '')}" placeholder="例：提出書類を郵送" />
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="ai-doc-cat-${idx}">カテゴリ</label>
+                <input id="ai-doc-cat-${idx}" class="input" data-ai-idx="${idx}" data-ai-field="category" value="${esc(it.category || '役所・手続き')}" placeholder="例：役所・手続き" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ai-doc-due-${idx}">期限<span class="field-hint">任意</span></label>
+                <input id="ai-doc-due-${idx}" class="input" type="date" data-ai-idx="${idx}" data-ai-field="due_date" value="${esc(it.due_date || '')}" />
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        container.innerHTML = items.map((it, idx) => `
+          <div class="ai-item-box">
+            <div class="field-group">
+              <label class="field-label" for="ai-inv-name-${idx}">品目名<span class="field-hint">在庫候補 #${idx + 1}</span></label>
+              <input id="ai-inv-name-${idx}" class="input" data-ai-idx="${idx}" data-ai-field="name" value="${esc(it.name || '')}" placeholder="例：牛乳、おむつ" />
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="ai-inv-qty-${idx}">数量</label>
+                <input id="ai-inv-qty-${idx}" class="input" type="number" min="1" data-ai-idx="${idx}" data-ai-field="qty" value="${esc(it.qty || 1)}" placeholder="例：1" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ai-inv-unit-${idx}">単位</label>
+                <input id="ai-inv-unit-${idx}" class="input" data-ai-idx="${idx}" data-ai-field="unit" value="${esc(it.unit || '個')}" placeholder="例：個、本、袋" />
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('ai-review-modal').classList.remove('hidden');
+    }
+
+    async function handleImageUpload(mode, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      inputEl.value = '';
+      try {
+        const imageBase64 = await compressImage(file);
+        const imageHash = await sha256Hex(imageBase64);
+        const res = await callGas('analyzeImage', { mode, imageBase64, imageHash }, 'AIで解析中...');
+        const raw = res.result || {};
+        let items = [];
+        if (mode === 'document') {
+          items = Array.isArray(raw.todos) ? raw.todos : [];
+        } else if (mode === 'receipt') {
+          items = Array.isArray(raw.items) ? raw.items : [];
+        } else {
+          items = raw.name ? [raw] : [];
+        }
+        if (items.length === 0) {
+          showToast('登録候補を抽出できませんでした');
+          return;
+        }
+        openAiReviewModal(mode, items);
+      } catch (err) {
+        showToast('解析エラー: ' + (err && err.message ? err.message : '通信エラー'));
+      }
+    }
+
+    async function confirmAiReview() {
+      const mode = state.pendingAiMode;
+      document.querySelectorAll('#ai-review-list [data-ai-idx]').forEach(el => {
+        const idx = Number(el.dataset.aiIdx);
+        const field = el.dataset.aiField;
+        if (state.pendingAiItems[idx]) {
+          state.pendingAiItems[idx][field] = field === 'qty' ? Math.max(1, Number(el.value) || 1) : el.value.trim();
+        }
+      });
+
+      try {
+        let count = 0;
+        if (mode === 'document') {
+          for (const it of state.pendingAiItems) {
+            if (!it.title) continue;
+            await callGas('upsertTodo', {
+              type: 'todo',
+              title: it.title,
+              category: it.category || '役所・手続き',
+              due_date: it.due_date || '',
+              assignee: 'どちらでも',
+              status: 'open',
+            }, 'To-Doを登録中...');
+            count++;
+          }
+          showToast(`確認済みTo-Doを${count}件登録しました`);
+        } else {
+          for (const it of state.pendingAiItems) {
+            if (!it.name) continue;
+            await callGas('upsertInventory', {
+              name: it.name,
+              category: it.category || '食料',
+              qty: Math.max(1, Number(it.qty) || 1),
+              unit: it.unit || '個',
+            }, '在庫へ反映中...');
+            count++;
+          }
+          showToast(`確認済み在庫を${count}件反映しました`);
+        }
+        document.getElementById('ai-review-modal').classList.add('hidden');
+        await syncAll();
+      } catch (err) {
+        showToast('登録失敗: ' + (err && err.message ? err.message : '通信エラー'));
+      }
+    }
+
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'inventory-search-input') {
+        state.inventorySearch = e.target.value;
+        updateInventoryListOnly();
+      } else if (e.target && e.target.id === 'picker-search-input') {
+        filterPickerInventory();
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      if (e.target && (e.target.id === 'ai-input-camera' || e.target.id === 'ai-input-gallery')) {
+        if (state.pendingAiMode) handleImageUpload(state.pendingAiMode, e.target);
+      }
+    });
+
+    document.addEventListener('click', async (e) => {
+      const navBtn = e.target.closest('.nav-btn');
+      if (navBtn) { switchTab(navBtn.dataset.tab); return; }
+
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === 'logout') {
+        logout();
+      } else if (action === 'sync-all') {
+        await syncAll();
+      } else if (action === 'close-modal') {
+        document.getElementById(btn.dataset.target).classList.add('hidden');
+      } else if (action === 'set-subtab') {
+        state.todoSubTab = btn.dataset.val;
+        render();
+      } else if (action === 'set-filter') {
+        state.todoFilter = btn.dataset.val;
+        render();
+      } else if (action === 'set-inv-view') {
+        state.inventoryView = btn.dataset.val;
+        render();
+      } else if (action === 'open-todo') {
+        openTodoModal();
+      } else if (action === 'edit-todo') {
+        openTodoModal(btn.dataset.id);
+      } else if (action === 'submit-todo') {
+        const title = document.getElementById('todo-title-input').value.trim();
+        if (!title) return showToast('タイトルを入力してください');
+        const orig = state.editingTodoId ? state.todos.find(t => String(t.id) === String(state.editingTodoId)) : null;
+        const payload = {
+          type: 'todo',
+          title,
+          category: document.getElementById('todo-category-input').value,
+          assignee: document.getElementById('todo-assignee-input').value,
+          due_date: document.getElementById('todo-due-input').value,
+          status: (orig && isTodoDone(orig)) ? 'done' : 'open',
+        };
+        if (orig) payload.id = orig.id;
+        try {
+          await callGas('upsertTodo', payload, orig ? '更新中...' : '保存中...');
+          document.getElementById('todo-modal').classList.add('hidden');
+          showToast(orig ? 'To-Doを更新しました' : 'To-Doを追加しました');
+          await syncAll();
+        } catch (err) {
+          showToast('保存失敗: ' + (err && err.message ? err.message : '通信エラー'));
+        }
+      } else if (action === 'open-shop') {
+        openShoppingModal();
+      } else if (action === 'edit-shop') {
+        openShoppingModal(btn.dataset.id);
+      } else if (action === 'submit-shopping') {
+        const rawName = document.getElementById('shopping-title-input').value.trim();
+        if (!rawName) return showToast('品目名を入力してください');
+        const orig = state.editingShoppingId ? state.todos.find(t => String(t.id) === String(state.editingShoppingId)) : null;
+        const payload = {
+          type: 'shopping',
+          title: `${rawName} を買う`,
+          category: '買い物',
+          shop: document.getElementById('shopping-store-input').value,
+          assignee: document.getElementById('shopping-assignee-input').value,
+          qty: Math.max(1, parseInt(document.getElementById('shopping-qty-input').value, 10) || 1),
+          unit: '',
+          status: (orig && isTodoDone(orig)) ? 'done' : 'open',
+        };
+        if (orig) payload.id = orig.id;
+        try {
+          await callGas('upsertTodo', payload, orig ? '更新中...' : '買い物リストへ登録中...');
+          document.getElementById('shopping-modal').classList.add('hidden');
+          showToast(orig ? '買い物アイテムを更新しました' : `「${rawName}」を買い物リストに追加しました`);
+          await syncAll();
+        } catch (err) {
+          showToast('保存失敗: ' + (err && err.message ? err.message : '通信エラー'));
+        }
+      } else if (action === 'toggle-todo') {
+        const item = state.todos.find(t => String(t.id) === String(btn.dataset.id));
+        if (!item) return;
+        try {
+          await callGas('upsertTodo', Object.assign({}, item, { status: isTodoDone(item) ? 'open' : 'done' }), '更新中...');
+          await syncAll();
+        } catch (err) {
+          showToast('更新失敗: ' + (err && err.message ? err.message : '通信エラー'));
+        }
+      } else if (action === 'open-picker') {
+        document.getElementById('picker-search-input').value = '';
+        filterPickerInventory();
+        document.getElementById('inventory-picker-modal').classList.remove('hidden');
+      } else if (action === 'pick-inv' || action === 'inv-to-shop') {
+        const inv = state.inventory.find(x => String(x.id) === String(btn.dataset.id));
+        document.getElementById('inventory-picker-modal').classList.add('hidden');
+        if (inv) openShoppingModal(null, { name: inv.name });
+      } else if (action === 'adjust-stock') {
+        try {
+          await callGas('adjustStock', { id: btn.dataset.id, delta: Number(btn.dataset.delta || 0) }, '在庫を更新中...');
+          await syncAll();
+        } catch (err) {
+          showToast('在庫更新失敗: ' + (err && err.message ? err.message : '通信エラー'));
+        }
+      } else if (action === 'city-to-todo') {
+        const title = btn.dataset.title || '';
+        const url = btn.dataset.url || '';
+        openTodoModal(null, { title: title + (url ? '（市HP確認）' : ''), category: '役所・手続き' });
+      } else if (action === 'open-inv-modal') {
+        openInventoryModal();
+      } else if (action === 'submit-inventory') {
+        const name = document.getElementById('inv-name-input').value.trim();
+        if (!name) return showToast('品目名を入力してください');
+        const selVal = document.getElementById('inv-category-select').value;
+        let category = selVal;
+        if (selVal === '__new__') {
+          category = document.getElementById('inv-new-category-input').value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+          if (!category) return showToast('新規カテゴリ名を入力してください');
+          if (category.length > 20) return showToast('カテゴリ名は20文字以内で入力してください');
+        }
+        const qty = Math.max(1, parseInt(document.getElementById('inv-qty-input').value, 10) || 1);
+        const unit = document.getElementById('inv-unit-input').value.trim() || '個';
+        try {
+          await callGas('upsertInventory', { name, category, qty, unit }, '在庫を追加中...');
+          document.getElementById('inventory-modal').classList.add('hidden');
+          showToast(`「${name}」を在庫に追加しました`);
+          await syncAll();
+        } catch (err) {
+          showToast('在庫追加失敗: ' + (err && err.message ? err.message : '通信エラー'));
+        }
+      } else if (action === 'toggle-weekly-mail') {
+        const current = !(state.city && state.city.weeklyMailEnabled === false);
+        const nextEnabled = !current;
+        try {
+          const res = await callGas('setWeeklyMailEnabled', { enabled: nextEnabled }, nextEnabled ? '週次メールを再開中...' : '週次メールを停止中...');
+          if (!state.city) state.city = {};
+          state.city.weeklyMailEnabled = typeof res.weeklyMailEnabled === 'boolean' ? res.weeklyMailEnabled : nextEnabled;
+          render();
+          showToast(state.city.weeklyMailEnabled ? '週次メールを稼働中にしました' : '週次メールを停止中にしました');
+        } catch (err) {
+          showToast('切替失敗: ' + (err && err.message ? err.message : '通信エラー'));
+        }
+      } else if (action === 'run-city-sync') {
+        try {
+          const res = await callGas('runCitySync', {}, '武蔵村山市HPを取得・要約中...');
+          showToast(`取得完了（${res.count || 0}件）`);
+          await syncAll();
+        } catch (err) {
+          showToast('取得失敗: ' + (err && err.message ? err.message : '通信エラー'));
+        }
+      } else if (action === 'open-ai') {
+        state.pendingAiMode = btn.dataset.mode;
+        const labels = { document: '書類AI', receipt: 'レシートAI解析', product: '商品写真AI' };
+        document.getElementById('ai-choice-title').textContent = labels[state.pendingAiMode] || 'AI画像取り込み';
+        document.getElementById('ai-choice-modal').classList.remove('hidden');
+      } else if (action === 'trigger-ai') {
+        document.getElementById('ai-choice-modal').classList.add('hidden');
+        const el = document.getElementById(btn.dataset.source === 'camera' ? 'ai-input-camera' : 'ai-input-gallery');
+        if (el) { el.value = ''; el.click(); }
+      } else if (action === 'confirm-ai-review') {
+        await confirmAiReview();
+      }
+    });
+
+    window.addEventListener('load', () => {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        if ((window.google && google.accounts && google.accounts.id) || tries > 20) {
+          clearInterval(timer);
+          initGis();
+        }
+      }, 150);
+    });
+    document.addEventListener('change', (e) => {
+      if (e.target && e.target.id === 'inv-category-select') {
+        const group = document.getElementById('inv-new-category-group');
+        if (group) group.classList.toggle('hidden', e.target.value !== '__new__');
+      }
+    });
+  </script>
+</body>
+</html>
