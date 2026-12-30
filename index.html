@@ -167,6 +167,15 @@
     .vac-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 10px; color: var(--slate-500); margin-top: 8px; }
     .vac-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; margin-right: 3px; border: 1px solid #cbd5e1; }
     .btn-danger { background: var(--red-50); color: var(--red-600); border: 1px solid var(--red-100); }
+    .attach-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .attach-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; background: var(--sky-50); color: var(--sky-700); border: 1px solid var(--sky-200); text-decoration: none; max-width: 100%; }
+    .attach-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+    .attach-chip-del { background: transparent; border: none; color: var(--red-700); font-weight: 700; cursor: pointer; padding: 0 2px; font-size: 12px; }
+    .attach-btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .ai-select-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 10px; font-size: 12px; font-weight: 600; color: var(--slate-700); }
+    .ai-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px dashed var(--slate-200); }
+    .ai-check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--teal-700); cursor: pointer; }
+    .ai-check { width: 18px; height: 18px; accent-color: var(--teal-600); cursor: pointer; }
     .todo-memo { font-size: 11px; color: var(--slate-600); line-height: 1.45; margin-top: 5px; background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 5px 8px; white-space: pre-wrap; word-break: break-word; }
     .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
     .card-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; }
@@ -357,6 +366,14 @@
           <label class="field-label" for="todo-memo-input">メモ<span class="field-hint">任意（持ち物・手順など）</span></label>
           <textarea id="todo-memo-input" class="input" rows="3" maxlength="2000" placeholder="例：母子手帳・印鑑を持参"></textarea>
         </div>
+        <div class="field-group">
+          <label class="field-label">写真・ファイル添付<span class="field-hint">任意（上限 約4MB / data/photo・data/file保存）</span></label>
+          <div class="attach-btn-row">
+            <button type="button" class="btn btn-sky btn-sm" data-action="trigger-attach" data-target="todo" data-kind="photo">📷 写真を追加</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="trigger-attach" data-target="todo" data-kind="file">📎 ファイルを追加</button>
+          </div>
+          <div id="todo-attach-list" class="attach-list"></div>
+        </div>
         <button type="button" id="todo-modal-submit-btn" class="btn btn-primary" data-action="submit-todo">保存する</button>
         <button type="button" id="todo-modal-delete-btn" class="btn btn-danger hidden" data-action="delete-todo">このTo-Doを削除</button>
       </div>
@@ -394,6 +411,14 @@
         <div class="field-group">
           <label class="field-label" for="shopping-memo-input">メモ<span class="field-hint">任意（メーカー・サイズ等）</span></label>
           <textarea id="shopping-memo-input" class="input" rows="2" maxlength="2000" placeholder="例：低脂肪タイプを優先"></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label">写真・ファイル添付<span class="field-hint">任意（上限 約4MB / data/photo・data/file保存）</span></label>
+          <div class="attach-btn-row">
+            <button type="button" class="btn btn-sky btn-sm" data-action="trigger-attach" data-target="shopping" data-kind="photo">📷 写真を追加</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="trigger-attach" data-target="shopping" data-kind="file">📎 ファイルを追加</button>
+          </div>
+          <div id="shopping-attach-list" class="attach-list"></div>
         </div>
         <button type="button" id="shopping-modal-submit-btn" class="btn btn-primary" data-action="submit-shopping">買い物リストに保存</button>
         <button type="button" id="shopping-modal-delete-btn" class="btn btn-danger hidden" data-action="delete-shopping">この買い物を削除</button>
@@ -489,6 +514,8 @@
     <!-- 隠しファイル入力 -->
     <input id="ai-input-camera" type="file" accept="image/*" capture="environment" class="hidden" />
     <input id="ai-input-gallery" type="file" accept="image/*" class="hidden" />
+    <input id="attach-input-photo" type="file" accept="image/*" class="hidden" />
+    <input id="attach-input-file" type="file" accept=".pdf,.txt,.csv,.docx,.xlsx,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
 
     <!-- AI解析結果 目視確認・編集モーダル（ISS-007） -->
     <div id="ai-review-modal" class="modal-backdrop hidden">
@@ -536,6 +563,10 @@
       inventorySearch: '',
       pendingAiMode: null,
       pendingAiItems: [],
+      pendingAiSelected: [],
+      editingTodoAttachments: [],
+      editingShoppingAttachments: [],
+      pendingAttachTarget: 'todo',
       todos: [],
       inventory: [],
       shoppingStores: ['イオン', 'オーケー', 'いなげや', 'マツキヨ', '西松屋', 'Amazon', '未定'],
@@ -815,6 +846,7 @@
                   ${!isShop && t.due_date ? `<span class="tag tag-amber">期限: ${esc(String(t.due_date).slice(0, 10))}</span>` : ''}
                 </div>
                 ${t.memo ? `<div class="todo-memo">${esc(t.memo).replace(/\n/g, '<br />')}</div>` : ''}
+                ${renderAttachmentChipsHtml(t.attachments)}
               </div>
               <button type="button" class="btn btn-ghost btn-sm" data-action="${isShop ? 'edit-shop' : 'edit-todo'}" data-id="${esc(t.id)}">編集</button>
             </div>
@@ -1116,16 +1148,55 @@
     }
 
     function renderCityTab() {
-      const isVac = state.citySubTab === 'vacancy';
+      const sub = state.citySubTab || 'news';
+      const allDigests = (state.city && state.city.digests) || [];
+      const activeDigests = sortCityDigestsClient(allDigests.filter(d => String(d.status || 'active').toLowerCase() !== 'archived'));
+      const archivedDigests = allDigests
+        .filter(d => String(d.status || 'active').toLowerCase() === 'archived')
+        .sort((a, b) => String(b.archived_at || b.date || '').localeCompare(String(a.archived_at || a.date || '')));
       const subtabBar = `
         <div class="subtabs">
-          <button type="button" class="subtab-btn ${!isVac ? 'active' : ''}" data-action="set-city-subtab" data-val="news">市のお知らせ</button>
-          <button type="button" class="subtab-btn ${isVac ? 'active' : ''}" data-action="set-city-subtab" data-val="vacancy">🏫 保育園募集一覧表示</button>
+          <button type="button" class="subtab-btn ${sub === 'news' ? 'active' : ''}" data-action="set-city-subtab" data-val="news">お知らせ</button>
+          <button type="button" class="subtab-btn ${sub === 'vacancy' ? 'active' : ''}" data-action="set-city-subtab" data-val="vacancy">🏫 募集一覧</button>
+          <button type="button" class="subtab-btn ${sub === 'history' ? 'active' : ''}" data-action="set-city-subtab" data-val="history">履歴(${archivedDigests.length})</button>
         </div>
       `;
-      if (isVac) return subtabBar + buildVacancyViewHtml();
+      if (sub === 'vacancy') return subtabBar + buildVacancyViewHtml();
+      if (sub === 'history') {
+        return subtabBar + `
+          <div class="card" style="margin-bottom:10px;background:#f8fafc;font-size:11px;color:#475569;line-height:1.5;">
+            退避された過去の市情報を表示しています。退避から <strong>90日経過</strong> した履歴は月次処理で自動削除されます。
+          </div>
+          <div class="card-list">
+            ${archivedDigests.length === 0
+              ? '<div class="empty">履歴に退避された市情報はありません</div>'
+              : archivedDigests.map(d => {
+                const url = safeUrl(d.url);
+                const prio = d.priority || d.label || '参考';
+                const archDate = String(d.archived_at || '').slice(0, 10);
+                return `
+                  <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                      <span class="tag tag-gray">${esc(prio)} / 退避済み</span>
+                      <span style="font-size:10px;color:#94a3b8;">退避: ${esc(archDate || '-')}</span>
+                    </div>
+                    <div class="card-title">${esc(d.title)}</div>
+                    <p class="city-summary">${esc(d.summary)}</p>
+                    <div class="city-foot">
+                      ${url ? `<a class="city-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">公式ページを開く</a>` : '<span></span>'}
+                      <div class="btn-row">
+                        <button type="button" class="btn btn-ghost btn-sm" data-action="restore-digest" data-id="${esc(d.id)}">元に戻す</button>
+                        <button type="button" class="btn btn-emerald btn-sm" data-action="city-to-todo" data-id="${esc(d.id)}" data-title="${esc(d.title)}" data-url="${esc(url)}">＋ To-Doへ追加</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+          </div>
+        `;
+      }
 
-      const digests = sortCityDigestsClient((state.city && state.city.digests) || []);
+      const digests = activeDigests;
       const weeklyMailEnabled = !(state.city && state.city.weeklyMailEnabled === false);
       return subtabBar + `
         <div class="card" style="margin-bottom:10px;">
@@ -1178,7 +1249,7 @@
                   <div class="city-foot">
                     ${url ? `<a class="city-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">公式ページを開く</a>` : '<span></span>'}
                     <div class="btn-row">
-                      <button type="button" class="btn btn-danger btn-sm" data-action="delete-digest" data-id="${esc(d.id)}">削除</button>
+                      <button type="button" class="btn btn-ghost btn-sm" data-action="delete-digest" data-id="${esc(d.id)}">履歴へ退避</button>
                       <button type="button" class="btn btn-emerald btn-sm" data-action="city-to-todo" data-id="${esc(d.id)}" data-title="${esc(d.title)}" data-url="${esc(url)}">＋ To-Doへ追加</button>
                     </div>
                   </div>
@@ -1199,6 +1270,8 @@
       document.getElementById('todo-assignee-input').value = item ? (item.assignee || 'どちらでも') : (preset.assignee || 'どちらでも');
       document.getElementById('todo-due-input').value = item ? String(item.due_date || '').slice(0, 10) : (preset.due_date || '');
       document.getElementById('todo-memo-input').value = item ? (item.memo || '') : (preset.memo || '');
+      state.editingTodoAttachments = item ? parseAttachments(item.attachments) : [];
+      renderModalAttachmentList('todo');
       document.getElementById('todo-modal-delete-btn').classList.toggle('hidden', !item);
       document.getElementById('todo-modal').classList.remove('hidden');
     }
@@ -1244,6 +1317,8 @@
       document.getElementById('shopping-assignee-input').value = item ? (item.assignee || 'どちらでも') : 'どちらでも';
       document.getElementById('shopping-qty-input').value = item ? (item.qty || item.quantity || 1) : 1;
       document.getElementById('shopping-memo-input').value = item ? (item.memo || '') : (preset.memo || '');
+      state.editingShoppingAttachments = item ? parseAttachments(item.attachments) : [];
+      renderModalAttachmentList('shopping');
       document.getElementById('shopping-modal-delete-btn').classList.toggle('hidden', !item);
       document.getElementById('shopping-modal').classList.remove('hidden');
     }
@@ -1331,9 +1406,102 @@
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
+
+    function parseAttachments(raw) {
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw;
+      try {
+        const parsed = JSON.parse(String(raw));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function renderAttachmentChipsHtml(raw) {
+      const list = parseAttachments(raw);
+      if (list.length === 0) return '';
+      return `<div class="attach-list">${list.map(a => {
+        const url = safeUrl(a.driveUrl);
+        if (!url) return '';
+        const icon = a.kind === 'photo' ? '🖼️' : '📎';
+        return `<a class="attach-chip" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon}<span>${esc(a.name || '添付ファイル')}</span></a>`;
+      }).join('')}</div>`;
+    }
+
+    function renderModalAttachmentList(target) {
+      const list = target === 'shopping' ? state.editingShoppingAttachments : state.editingTodoAttachments;
+      const el = document.getElementById(target === 'shopping' ? 'shopping-attach-list' : 'todo-attach-list');
+      if (!el) return;
+      el.innerHTML = list.map((a, idx) => {
+        const icon = a.kind === 'photo' ? '🖼️' : '📎';
+        return `<span class="attach-chip">${icon}<span>${esc(a.name || '添付')}</span><button type="button" class="attach-chip-del" data-action="remove-attach" data-target="${esc(target)}" data-idx="${idx}" aria-label="添付を外す">×</button></span>`;
+      }).join('');
+    }
+
+    async function handleAttachmentFileSelect(kind, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      inputEl.value = '';
+      const target = state.pendingAttachTarget || 'todo';
+      const isPhoto = kind === 'photo' || (file.type && file.type.startsWith('image/'));
+      try {
+        let base64 = '';
+        let mimeType = file.type || (isPhoto ? 'image/jpeg' : 'application/octet-stream');
+        if (isPhoto) {
+          base64 = await compressImage(file);
+          mimeType = 'image/jpeg';
+        } else {
+          if (file.size > 4 * 1024 * 1024) {
+            showToast('ファイルサイズは4MB以下にしてください');
+            return;
+          }
+          base64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || '').replace(/^data:[^;]+;base64,/, ''));
+            reader.onerror = () => reject(new Error('ファイル読み込みに失敗しました'));
+            reader.readAsDataURL(file);
+          });
+        }
+        const res = await callGas('uploadAttachment', {
+          fileName: file.name,
+          mimeType,
+          fileBase64: base64,
+        }, isPhoto ? '写真を保存中...' : 'ファイルを保存中...');
+        if (res && res.attachment) {
+          if (target === 'shopping') {
+            state.editingShoppingAttachments.push(res.attachment);
+          } else {
+            state.editingTodoAttachments.push(res.attachment);
+          }
+          renderModalAttachmentList(target);
+          showToast('添付ファイルを保存しました');
+        }
+      } catch (err) {
+        showToast('添付エラー: ' + (err && err.message ? err.message : '通信エラー'));
+      }
+    }
+
+    function updateAiSelectionUi() {
+      const total = state.pendingAiItems.length;
+      const selected = state.pendingAiSelected.filter(Boolean).length;
+      const cntEl = document.getElementById('ai-selected-count');
+      if (cntEl) cntEl.textContent = `選択中 ${selected} / ${total}件`;
+      const btnEl = document.querySelector('#ai-review-modal [data-action="confirm-ai-review"]');
+      if (btnEl) {
+        btnEl.textContent = selected > 0 ? `選択した${selected}件を登録` : '登録対象を選択してください';
+        btnEl.disabled = selected === 0;
+      }
+      document.querySelectorAll('#ai-review-list .ai-check').forEach(chk => {
+        const idx = Number(chk.dataset.aiChkIdx);
+        chk.checked = !!state.pendingAiSelected[idx];
+      });
+    }
+
     function openAiReviewModal(mode, items) {
       state.pendingAiMode = mode;
       state.pendingAiItems = items;
+      state.pendingAiSelected = items.map(() => true);
       const titles = {
         document: '書類AI 抽出候補の確認・編集',
         receipt: 'レシートAI 在庫反映の確認・編集',
@@ -1341,8 +1509,17 @@
       };
       document.getElementById('ai-review-title').textContent = titles[mode] || 'AI解析結果の確認';
       const container = document.getElementById('ai-review-list');
+      const selectBar = `
+        <div class="ai-select-bar">
+          <span id="ai-selected-count">選択中 ${items.length} / ${items.length}件</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" data-action="ai-select-all">全選択</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="ai-select-none">全解除</button>
+          </div>
+        </div>
+      `;
       if (mode === 'document') {
-        container.innerHTML = items.map((it, idx) => {
+        container.innerHTML = selectBar + items.map((it, idx) => {
           const rawDue = String(it.due_date || '').trim();
           const isIsoDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDue);
           const memoParts = [];
@@ -1351,8 +1528,11 @@
           const autoMemo = it.memo !== undefined ? String(it.memo || '') : memoParts.join('\n');
           return `
           <div class="ai-item-box">
+            <div class="ai-item-head">
+              <label class="ai-check-label"><input type="checkbox" class="ai-check" data-ai-chk-idx="${idx}" checked /> 登録する（To-Do #${idx + 1}）</label>
+            </div>
             <div class="field-group">
-              <label class="field-label" for="ai-doc-title-${idx}">タイトル<span class="field-hint">To-Do #${idx + 1}</span></label>
+              <label class="field-label" for="ai-doc-title-${idx}">タイトル</label>
               <input id="ai-doc-title-${idx}" class="input" data-ai-idx="${idx}" data-ai-field="title" value="${esc(it.title || '')}" placeholder="例：提出書類を郵送" />
             </div>
             <div class="grid-2">
@@ -1372,20 +1552,30 @@
           </div>`;
         }).join('');
       } else {
-        container.innerHTML = items.map((it, idx) => `
+        container.innerHTML = selectBar + items.map((it, idx) => `
           <div class="ai-item-box">
-            <div class="field-group">
-              <label class="field-label" for="ai-inv-name-${idx}">品目名<span class="field-hint">在庫候補 #${idx + 1}</span></label>
-              <input id="ai-inv-name-${idx}" class="input" data-ai-idx="${idx}" data-ai-field="name" value="${esc(it.name || '')}" placeholder="例：牛乳、おむつ" />
+            <div class="ai-item-head">
+              <label class="ai-check-label"><input type="checkbox" class="ai-check" data-ai-chk-idx="${idx}" checked /> 登録する（在庫候補 #${idx + 1}）</label>
             </div>
             <div class="field-group">
-              <label class="field-label" for="ai-inv-qty-${idx}">数量</label>
-              <input id="ai-inv-qty-${idx}" class="input" type="number" min="1" data-ai-idx="${idx}" data-ai-field="qty" value="${esc(it.qty || 1)}" placeholder="例：1" />
+              <label class="field-label" for="ai-inv-name-${idx}">品目名</label>
+              <input id="ai-inv-name-${idx}" class="input" data-ai-idx="${idx}" data-ai-field="name" value="${esc(it.name || '')}" placeholder="例：パンツ、シャツ、牛乳" />
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="ai-inv-cat-${idx}">カテゴリ</label>
+                <input id="ai-inv-cat-${idx}" class="input" data-ai-idx="${idx}" data-ai-field="category" value="${esc(it.category || '日用品')}" placeholder="例：日用品" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ai-inv-qty-${idx}">数量</label>
+                <input id="ai-inv-qty-${idx}" class="input" type="number" min="1" data-ai-idx="${idx}" data-ai-field="qty" value="${esc(it.qty || 1)}" placeholder="例：1" />
+              </div>
             </div>
           </div>
         `).join('');
       }
       document.getElementById('ai-review-modal').classList.remove('hidden');
+      updateAiSelectionUi();
     }
 
     async function handleImageUpload(mode, inputEl) {
@@ -1403,7 +1593,9 @@
         } else if (mode === 'receipt') {
           items = Array.isArray(raw.items) ? raw.items : [];
         } else {
-          items = raw.name ? [raw] : [];
+          // ISS-063 (CHG-004): 文字なし画像で空返却でも手入力可能な編集モーダルを開く
+          items = raw.name ? [raw] : [{ name: '', category: raw.category || '日用品', qty: Math.max(1, Number(raw.qty) || 1) }];
+          if (!raw.name) showToast('商品名を推測できなかったため、入力して登録してください');
         }
         if (items.length === 0) {
           showToast('登録候補を抽出できませんでした');
@@ -1425,10 +1617,16 @@
         }
       });
 
+      const selectedItems = state.pendingAiItems.filter((_, idx) => !!state.pendingAiSelected[idx]);
+      if (selectedItems.length === 0) {
+        showToast('登録する項目を1件以上選択してください');
+        return;
+      }
+
       try {
         let count = 0;
         if (mode === 'document') {
-          for (const it of state.pendingAiItems) {
+          for (const it of selectedItems) {
             if (!it.title) continue;
             const docPayload = {
               type: 'todo',
@@ -1443,20 +1641,20 @@
             upsertLocalTodo(res.item, Object.assign({ id: res.id }, docPayload));
             count++;
           }
-          showToast(`確認済みTo-Doを${count}件登録しました`);
+          showToast(`選択したTo-Doを${count}件登録しました`);
         } else {
-          for (const it of state.pendingAiItems) {
+          for (const it of selectedItems) {
             if (!it.name) continue;
             const invPayload = {
               name: it.name,
-              category: it.category || '食料',
+              category: it.category || '日用品',
               qty: Math.max(1, Number(it.qty) || 1),
             };
             const res = await callGas('upsertInventory', invPayload, '在庫へ反映中...');
             upsertLocalInventory(res.item, Object.assign({ id: res.id }, invPayload, { qty: res.qty || invPayload.qty }));
             count++;
           }
-          showToast(`確認済み在庫を${count}件反映しました`);
+          showToast(`選択した在庫を${count}件反映しました`);
         }
         document.getElementById('ai-review-modal').classList.add('hidden');
         render();
@@ -1535,6 +1733,7 @@
           assignee: document.getElementById('todo-assignee-input').value,
           due_date: document.getElementById('todo-due-input').value,
           memo: document.getElementById('todo-memo-input').value.trim().slice(0, 2000),
+          attachments: JSON.stringify(state.editingTodoAttachments || []),
           status: (orig && isTodoDone(orig)) ? 'done' : 'open',
         };
         const snap = { todos: state.todos.map(x => Object.assign({}, x)) };
@@ -1574,6 +1773,7 @@
           qty: Math.max(1, parseInt(document.getElementById('shopping-qty-input').value, 10) || 1),
           unit: '',
           memo: document.getElementById('shopping-memo-input').value.trim().slice(0, 2000),
+          attachments: JSON.stringify(state.editingShoppingAttachments || []),
           status: (orig && isTodoDone(orig)) ? 'done' : 'open',
         };
         const snap = { todos: state.todos.map(x => Object.assign({}, x)) };
@@ -1673,12 +1873,45 @@
         const id = btn.dataset.id;
         const digests = (state.city && state.city.digests) || [];
         const target = digests.find(d => String(d.id) === String(id));
-        if (!target || !confirm(`市情報「${target.title}」を削除しますか？`)) return;
-        const snap = { city: Object.assign({}, state.city, { digests: digests.slice() }) };
-        state.city.digests = digests.filter(d => String(d.id) !== String(id));
+        if (!target || !confirm(`市情報「${target.title}」を履歴へ退避しますか？`)) return;
+        const snap = { city: Object.assign({}, state.city, { digests: digests.map(x => Object.assign({}, x)) }) };
+        target.status = 'archived';
+        target.archived_at = new Date().toISOString().slice(0, 19).replace('T', ' ');
         render();
-        showToast('市情報を削除しました');
-        enqueueOptimisticWrite('市情報削除', 'deleteDigest', { id }, snap);
+        showToast('市情報を履歴へ退避しました');
+        enqueueOptimisticWrite('市情報退避', 'deleteDigest', { id }, snap, res => {
+          if (res && res.archived_at) target.archived_at = res.archived_at;
+        });
+      } else if (action === 'restore-digest') {
+        const id = btn.dataset.id;
+        const digests = (state.city && state.city.digests) || [];
+        const target = digests.find(d => String(d.id) === String(id));
+        if (!target) return;
+        const snap = { city: Object.assign({}, state.city, { digests: digests.map(x => Object.assign({}, x)) }) };
+        target.status = 'active';
+        target.archived_at = '';
+        render();
+        showToast('市情報をお知らせへ復元しました');
+        enqueueOptimisticWrite('市情報復元', 'restoreDigest', { id }, snap);
+      } else if (action === 'trigger-attach') {
+        state.pendingAttachTarget = btn.dataset.target || 'todo';
+        const el = document.getElementById(btn.dataset.kind === 'photo' ? 'attach-input-photo' : 'attach-input-file');
+        if (el) { el.value = ''; el.click(); }
+      } else if (action === 'remove-attach') {
+        const target = btn.dataset.target || 'todo';
+        const idx = Number(btn.dataset.idx);
+        const list = target === 'shopping' ? state.editingShoppingAttachments : state.editingTodoAttachments;
+        if (list[idx]) {
+          const removed = list.splice(idx, 1)[0];
+          renderModalAttachmentList(target);
+          showToast(`添付「${removed.name || 'ファイル'}」を外しました（保存で確定）`);
+        }
+      } else if (action === 'ai-select-all') {
+        state.pendingAiSelected = state.pendingAiItems.map(() => true);
+        updateAiSelectionUi();
+      } else if (action === 'ai-select-none') {
+        state.pendingAiSelected = state.pendingAiItems.map(() => false);
+        updateAiSelectionUi();
       } else if (action === 'city-to-todo') {
         const title = btn.dataset.title || '';
         const url = btn.dataset.url || '';
@@ -1855,6 +2088,14 @@
       } else if (e.target && e.target.id === 'vac-only-open-chk') {
         state.vacOnlyOpen = e.target.checked;
         render();
+      } else if (e.target && e.target.classList && e.target.classList.contains('ai-check')) {
+        const idx = Number(e.target.dataset.aiChkIdx);
+        state.pendingAiSelected[idx] = e.target.checked;
+        updateAiSelectionUi();
+      } else if (e.target && e.target.id === 'attach-input-photo') {
+        handleAttachmentFileSelect('photo', e.target);
+      } else if (e.target && e.target.id === 'attach-input-file') {
+        handleAttachmentFileSelect('file', e.target);
       }
     });
   </script>
