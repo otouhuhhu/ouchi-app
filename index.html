@@ -133,6 +133,8 @@
     .btn-sky { background: var(--sky-50); color: var(--sky-700); border: 1px solid var(--sky-200); }
     .btn-emerald { background: var(--emerald-50); color: var(--emerald-700); border: 1px solid var(--emerald-200); }
     .btn-ghost { background: var(--slate-100); color: var(--slate-700); border: 1px solid var(--slate-200); }
+    .btn-danger { background: var(--red-50); color: var(--red-600); border: 1px solid var(--red-100); }
+    .todo-memo { font-size: 11px; color: var(--slate-600); line-height: 1.45; margin-top: 5px; background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 5px 8px; white-space: pre-wrap; word-break: break-word; }
     .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
     .card-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; }
     .card {
@@ -258,6 +260,7 @@
           <p id="header-user" class="header-user"></p>
         </div>
         <div class="header-actions">
+          <span id="sync-pill" class="tag tag-teal hidden" style="align-self:center;font-size:10px;">同期中...</span>
           <button type="button" class="icon-btn" title="再読み込み" data-action="sync-all">↻</button>
           <button type="button" class="icon-btn" title="ログアウト" data-action="logout">ログアウト</button>
         </div>
@@ -317,7 +320,12 @@
           <label class="field-label" for="todo-due-input">期限<span class="field-hint">任意</span></label>
           <input id="todo-due-input" class="input" type="date" />
         </div>
+        <div class="field-group">
+          <label class="field-label" for="todo-memo-input">メモ<span class="field-hint">任意（持ち物・手順など）</span></label>
+          <textarea id="todo-memo-input" class="input" rows="3" maxlength="2000" placeholder="例：母子手帳・印鑑を持参"></textarea>
+        </div>
         <button type="button" id="todo-modal-submit-btn" class="btn btn-primary" data-action="submit-todo">保存する</button>
+        <button type="button" id="todo-modal-delete-btn" class="btn btn-danger hidden" data-action="delete-todo">このTo-Doを削除</button>
       </div>
     </div>
 
@@ -334,16 +342,8 @@
         </div>
         <div class="grid-2">
           <div class="field-group">
-            <label class="field-label" for="shopping-store-input">購入予定の店</label>
-            <select id="shopping-store-input" class="select">
-              <option value="イオン">イオン</option>
-              <option value="オーケー">オーケー</option>
-              <option value="いなげや">いなげや</option>
-              <option value="マツキヨ">マツキヨ</option>
-              <option value="西松屋">西松屋</option>
-              <option value="Amazon">Amazon</option>
-              <option value="未定">未定</option>
-            </select>
+            <label class="field-label" for="shopping-store-input">購入予定の店<button type="button" class="close-btn" style="padding:1px 6px;font-size:10px;" data-action="open-store-modal">店舗管理</button></label>
+            <select id="shopping-store-input" class="select"></select>
           </div>
           <div class="field-group">
             <label class="field-label" for="shopping-assignee-input">担当</label>
@@ -359,14 +359,15 @@
           <input id="shopping-qty-input" class="input" type="number" min="1" value="1" placeholder="例：1" />
         </div>
         <button type="button" id="shopping-modal-submit-btn" class="btn btn-primary" data-action="submit-shopping">買い物リストに保存</button>
+        <button type="button" id="shopping-modal-delete-btn" class="btn btn-danger hidden" data-action="delete-shopping">この買い物を削除</button>
       </div>
     </div>
 
-    <!-- 在庫手動追加モーダル（ISS-019：既存/新規カテゴリ対応・ISS-020：ラベル付与） -->
+    <!-- 在庫追加/編集モーダル（CHG-001/002/007/010/015） -->
     <div id="inventory-modal" class="modal-backdrop hidden">
       <div class="modal-sheet">
         <div class="modal-head">
-          <h3 class="modal-title">在庫を手動追加</h3>
+          <h3 id="inv-modal-title" class="modal-title">在庫を手動追加</h3>
           <button type="button" class="close-btn" data-action="close-modal" data-target="inventory-modal">閉じる</button>
         </div>
         <div class="field-group">
@@ -381,17 +382,27 @@
           <label class="field-label" for="inv-new-category-input">新規カテゴリ名<span class="field-hint">最大20文字</span></label>
           <input id="inv-new-category-input" class="input" type="text" maxlength="20" placeholder="例：ベビー用品" />
         </div>
-        <div class="grid-2">
-          <div class="field-group">
-            <label class="field-label" for="inv-qty-input">数量</label>
-            <input id="inv-qty-input" class="input" type="number" min="1" value="1" placeholder="例：1" />
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="inv-unit-input">単位<span class="field-hint">任意</span></label>
-            <input id="inv-unit-input" class="input" type="text" value="個" placeholder="例：個、本、ロール" />
-          </div>
+        <div class="field-group">
+          <label class="field-label" for="inv-qty-input">数量</label>
+          <input id="inv-qty-input" class="input" type="number" min="0" value="1" placeholder="例：1" />
         </div>
         <button type="button" id="inv-modal-submit-btn" class="btn btn-primary" data-action="submit-inventory">在庫に追加する</button>
+        <button type="button" id="inv-modal-delete-btn" class="btn btn-danger hidden" data-action="delete-inventory">この在庫を削除</button>
+      </div>
+    </div>
+
+    <!-- 買い物店舗マスタ管理モーダル（CHG-012：イオン既定・追加/修正/削除） -->
+    <div id="store-manage-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 class="modal-title">購入予定の店を管理</h3>
+          <button type="button" class="close-btn" data-action="close-modal" data-target="store-manage-modal">閉じる</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input id="new-store-input" class="input" style="flex:1;" type="text" maxlength="20" placeholder="例：コストコ" />
+          <button type="button" class="btn btn-primary btn-sm" data-action="add-store">追加</button>
+        </div>
+        <div id="store-manage-list" class="card-list" style="max-height:240px;overflow-y:auto;"></div>
       </div>
     </div>
 
@@ -465,14 +476,21 @@
       todoFilter: 'open',
       editingTodoId: null,
       editingShoppingId: null,
+      editingInventoryId: null,
       inventoryView: 'category',
       inventorySearch: '',
       pendingAiMode: null,
       pendingAiItems: [],
       todos: [],
       inventory: [],
+      shoppingStores: ['イオン', 'オーケー', 'いなげや', 'マツキヨ', '西松屋', 'Amazon', '未定'],
       city: { digests: [], vacancy: [] },
     };
+
+    const DEFAULT_SHOPPING_STORES = ['イオン', 'オーケー', 'いなげや', 'マツキヨ', '西松屋', 'Amazon', '未定'];
+    let syncQueueChain = Promise.resolve();
+    let syncPendingCount = 0;
+    let lastFailedTask = null;
 
     let toastTimer;
 
@@ -517,8 +535,16 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
-    async function callGas(action, payload = {}, loadingMsg = '同期中...') {
-      setLoading(true, loadingMsg);
+    function updateSyncPill() {
+      const el = document.getElementById('sync-pill');
+      if (!el) return;
+      el.classList.toggle('hidden', syncPendingCount <= 0);
+      if (syncPendingCount > 0) el.textContent = syncPendingCount > 1 ? `同期中(${syncPendingCount})` : '同期中...';
+    }
+
+    async function callGas(action, payload = {}, loadingMsg = '同期中...', opts = {}) {
+      const silent = Boolean(opts && opts.silent);
+      if (!silent) setLoading(true, loadingMsg);
       try {
         const res = await fetch(CONFIG.GAS_WEBAPP_URL, {
           method: 'POST',
@@ -540,8 +566,36 @@
         }
         return data;
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
+    }
+
+    // CHG-013 (ISS-035): 楽観的UI更新＋直列非同期送信キュー（失敗時ロールバック＆再試行）
+    function enqueueOptimisticWrite(label, action, payload, snapshot, onSuccess) {
+      syncPendingCount++;
+      updateSyncPill();
+      const run = () => callGas(action, payload, label, { silent: true })
+        .then(res => {
+          if (onSuccess) onSuccess(res);
+          lastFailedTask = null;
+        })
+        .catch(err => {
+          if (snapshot) {
+            if (snapshot.todos) state.todos = snapshot.todos;
+            if (snapshot.inventory) state.inventory = snapshot.inventory;
+            if (snapshot.city) state.city = snapshot.city;
+            if (snapshot.shoppingStores) state.shoppingStores = snapshot.shoppingStores;
+            render();
+          }
+          lastFailedTask = { label, action, payload, onSuccess };
+          showToast(`反映失敗: ${label}（${err && err.message ? err.message : '通信エラー'}）`);
+        })
+        .finally(() => {
+          syncPendingCount = Math.max(0, syncPendingCount - 1);
+          updateSyncPill();
+        });
+      syncQueueChain = syncQueueChain.then(run, run);
+      return syncQueueChain;
     }
 
     function isJwtExpired(token) {
@@ -627,6 +681,9 @@
         state.todos = data.todos || [];
         state.inventory = data.inventory || [];
         state.city = data.city || { digests: [], vacancy: [] };
+        if (Array.isArray(data.shoppingStores) && data.shoppingStores.length > 0) {
+          state.shoppingStores = data.shoppingStores;
+        }
         render();
       } catch (err) {
         showToast('同期失敗: ' + (err && err.message ? err.message : '通信エラー'));
@@ -695,6 +752,7 @@
                   <span class="tag tag-sky">${esc(t.assignee || 'どちらでも')}</span>
                   ${!isShop && t.due_date ? `<span class="tag tag-amber">期限: ${esc(String(t.due_date).slice(0, 10))}</span>` : ''}
                 </div>
+                ${!isShop && t.memo ? `<div class="todo-memo">${esc(t.memo).replace(/\n/g, '<br />')}</div>` : ''}
               </div>
               <button type="button" class="btn btn-ghost btn-sm" data-action="${isShop ? 'edit-shop' : 'edit-todo'}" data-id="${esc(t.id)}">編集</button>
             </div>
@@ -723,10 +781,59 @@
       `;
     }
 
+
+    // CHG-016 (ISS-038): かな・カナ・半角/全角・定番食材漢字の表記ゆれ吸収検索
+    const KANJI_READING_MAP = [
+      ['牛乳', 'ぎゅうにゅう'], ['卵', 'たまご'], ['玉子', 'たまご'], ['鶏肉', 'とりにく'],
+      ['豚肉', 'ぶたにく'], ['牛肉', 'ぎゅうにく'], ['ひき肉', 'ひきにく'], ['挽肉', 'ひきにく'],
+      ['長ネギ', 'ながねぎ'], ['長ねぎ', 'ながねぎ'], ['玉ねぎ', 'たまねぎ'], ['玉葱', 'たまねぎ'],
+      ['人参', 'にんじん'], ['大根', 'だいこん'], ['白菜', 'はくさい'], ['豆腐', 'とうふ'],
+      ['納豆', 'なっとう'], ['醤油', 'しょうゆ'], ['味噌', 'みそ'], ['砂糖', 'さとう'],
+      ['塩', 'しお'], ['米', 'こめ'], ['お米', 'おこめ'], ['小麦粉', 'こむぎこ'],
+      ['片栗粉', 'かたくりこ'], ['油', 'あぶら'], ['食パン', 'しょくぱん'], ['麺', 'めん'],
+      ['野菜', 'やさい'], ['果物', 'くだもの'], ['魚', 'さかな'], ['肉', 'にく'],
+      ['お肉', 'おにく'], ['洗剤', 'せんざい'], ['柔軟剤', 'じゅうなんざい'], ['石鹸', 'せっけん'],
+      ['歯磨き', 'はみがき'], ['歯ブラシ', 'はぶらし'], ['紙おむつ', 'かみおむつ'], ['お尻拭き', 'おしりふき'],
+      ['お茶', 'おちゃ'], ['水', 'みず'], ['珈琲', 'コーヒー'], ['紅茶', 'こうちゃ'],
+    ];
+
+    function normalizeSearchText(str) {
+      let s = String(str || '').normalize('NFKC').trim().toLowerCase();
+      s = s.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+      return s.replace(/\s+/g, '');
+    }
+
+    function matchesInventoryQuery(name, rawQuery) {
+      const q = normalizeSearchText(rawQuery);
+      if (!q) return true;
+      const base = normalizeSearchText(name);
+      if (base.includes(q)) return true;
+      for (const [kanji, reading] of KANJI_READING_MAP) {
+        const kNorm = normalizeSearchText(kanji);
+        const rNorm = normalizeSearchText(reading);
+        if (base.includes(kNorm) && (rNorm.includes(q) || q.includes(rNorm))) return true;
+        if (q.includes(kNorm) && base.includes(rNorm)) return true;
+      }
+      return false;
+    }
+
+    function sortCityDigestsClient(list) {
+      const rank = p => p === '要対応' ? 3 : (p === '参考' ? 2 : (p === '対象外' ? 1 : 0));
+      return (list || []).slice().sort((a, b) => {
+        const pb = rank(b.priority || b.label);
+        const pa = rank(a.priority || a.label);
+        if (pb !== pa) return pb - pa;
+        const db = String(b.date || b.updatedDate || b.weekId || '');
+        const da = String(a.date || a.updatedDate || a.weekId || '');
+        if (db !== da) return db.localeCompare(da);
+        return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+      });
+    }
+
     function buildInventoryListHtml() {
-      const q = (state.inventorySearch || '').trim().toLowerCase();
+      const q = (state.inventorySearch || '').trim();
       const order = ['食料', '調味料', '日用品', 'その他'];
-      const items = (state.inventory || []).filter(i => !q || String(i.name || '').toLowerCase().includes(q));
+      const items = (state.inventory || []).filter(i => matchesInventoryQuery(i.name, q));
       if (items.length === 0) return '<div class="empty">該当する在庫がありません</div>';
 
       const card = i => `
@@ -738,7 +845,8 @@
             </div>
           </div>
           <div class="inv-controls">
-            <button type="button" class="btn btn-emerald btn-sm" data-action="inv-to-shop" data-id="${esc(i.id)}">🛒</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="edit-inv" data-id="${esc(i.id)}" title="編集">編集</button>
+            <button type="button" class="btn btn-emerald btn-sm" data-action="inv-to-shop" data-id="${esc(i.id)}" title="買い物へ">🛒</button>
             <button type="button" class="qty-btn qty-minus" data-action="adjust-stock" data-id="${esc(i.id)}" data-delta="-1">−</button>
             <span class="qty-val">${Number(i.qty || 0)}</span>
             <button type="button" class="qty-btn qty-plus" data-action="adjust-stock" data-id="${esc(i.id)}" data-delta="1">＋</button>
@@ -775,14 +883,14 @@
           <button type="button" class="btn btn-primary btn-sm" data-action="open-inv-modal">＋ 手動追加</button>
         </div>
         <div class="search-row">
-          <input id="inventory-search-input" type="text" class="input search-input" style="width:100%;" value="${esc(state.inventorySearch)}" placeholder="品目名で検索（例: 牛乳、おむつ）" />
+          <input id="inventory-search-input" type="text" class="input search-input" style="width:100%;" value="${esc(state.inventorySearch)}" placeholder="品目名で検索（例: ぎゅうにゅう、ながねぎ）" />
         </div>
         <div id="inventory-list-container">${buildInventoryListHtml()}</div>
       `;
     }
 
     function renderCityTab() {
-      const digests = (state.city && state.city.digests) || [];
+      const digests = sortCityDigestsClient((state.city && state.city.digests) || []);
       const weeklyMailEnabled = !(state.city && state.city.weeklyMailEnabled === false);
       return `
         <div class="card" style="margin-bottom:10px;">
@@ -820,7 +928,10 @@
                   <p class="city-summary">${esc(d.summary)}</p>
                   <div class="city-foot">
                     ${url ? `<a class="city-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">公式ページを開く</a>` : '<span></span>'}
-                    <button type="button" class="btn btn-emerald btn-sm" data-action="city-to-todo" data-title="${esc(d.title)}" data-url="${esc(url)}">＋ To-Doへ追加</button>
+                    <div class="btn-row">
+                      <button type="button" class="btn btn-danger btn-sm" data-action="delete-digest" data-id="${esc(d.id)}">削除</button>
+                      <button type="button" class="btn btn-emerald btn-sm" data-action="city-to-todo" data-id="${esc(d.id)}" data-title="${esc(d.title)}" data-url="${esc(url)}">＋ To-Doへ追加</button>
+                    </div>
                   </div>
                 </div>
               `;
@@ -838,7 +949,39 @@
       document.getElementById('todo-category-input').value = item ? (item.category || '役所・手続き') : (preset.category || '役所・手続き');
       document.getElementById('todo-assignee-input').value = item ? (item.assignee || 'どちらでも') : (preset.assignee || 'どちらでも');
       document.getElementById('todo-due-input').value = item ? String(item.due_date || '').slice(0, 10) : (preset.due_date || '');
+      document.getElementById('todo-memo-input').value = item ? (item.memo || '') : (preset.memo || '');
+      document.getElementById('todo-modal-delete-btn').classList.toggle('hidden', !item);
       document.getElementById('todo-modal').classList.remove('hidden');
+    }
+
+    function getStoreList() {
+      return (Array.isArray(state.shoppingStores) && state.shoppingStores.length > 0)
+        ? state.shoppingStores
+        : DEFAULT_SHOPPING_STORES.slice();
+    }
+
+    function populateStoreSelect(selectedVal) {
+      const sel = document.getElementById('shopping-store-input');
+      if (!sel) return;
+      const stores = getStoreList().slice();
+      if (selectedVal && !stores.includes(selectedVal)) stores.push(selectedVal);
+      sel.innerHTML = stores.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      sel.value = selectedVal && stores.includes(selectedVal) ? selectedVal : (stores[0] || 'イオン');
+    }
+
+    function renderStoreManageList() {
+      const list = document.getElementById('store-manage-list');
+      if (!list) return;
+      const stores = getStoreList();
+      list.innerHTML = stores.map((s, idx) => `
+        <div class="card inv-row" style="padding:8px 10px;">
+          <input class="input" style="flex:1;" type="text" maxlength="20" value="${esc(s)}" data-store-idx="${idx}" />
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" data-action="rename-store" data-idx="${idx}">保存</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="delete-store" data-idx="${idx}">削除</button>
+          </div>
+        </div>
+      `).join('');
     }
 
     function openShoppingModal(id = null, preset = {}) {
@@ -847,9 +990,11 @@
       document.getElementById('shopping-modal-title').textContent = item ? '買い物アイテムを編集' : '買うものを追加';
       document.getElementById('shopping-modal-submit-btn').textContent = item ? '変更を保存' : '買い物リストに保存';
       document.getElementById('shopping-title-input').value = item ? String(item.title || '').replace(/ を買う$/, '') : (preset.name || '');
-      document.getElementById('shopping-store-input').value = item ? (item.shop || item.store || '未定') : '未定';
+      const defaultStore = getStoreList().includes('イオン') ? 'イオン' : (getStoreList()[0] || 'イオン');
+      populateStoreSelect(item ? (item.shop || item.store || defaultStore) : defaultStore);
       document.getElementById('shopping-assignee-input').value = item ? (item.assignee || 'どちらでも') : 'どちらでも';
       document.getElementById('shopping-qty-input').value = item ? (item.qty || item.quantity || 1) : 1;
+      document.getElementById('shopping-modal-delete-btn').classList.toggle('hidden', !item);
       document.getElementById('shopping-modal').classList.remove('hidden');
     }
 
@@ -864,22 +1009,27 @@
       return Array.from(set);
     }
 
-    function openInventoryModal() {
-      document.getElementById('inv-name-input').value = '';
-      document.getElementById('inv-qty-input').value = '1';
-      document.getElementById('inv-unit-input').value = '個';
+    function openInventoryModal(id = null) {
+      state.editingInventoryId = id;
+      const item = id ? (state.inventory || []).find(i => String(i.id) === String(id)) : null;
+      document.getElementById('inv-modal-title').textContent = item ? '在庫を編集' : '在庫を手動追加';
+      document.getElementById('inv-modal-submit-btn').textContent = item ? '変更を保存' : '在庫に追加する';
+      document.getElementById('inv-name-input').value = item ? (item.name || '') : '';
+      document.getElementById('inv-qty-input').value = item ? String(item.qty !== undefined ? item.qty : 0) : '1';
       document.getElementById('inv-new-category-input').value = '';
       const sel = document.getElementById('inv-category-select');
       const cats = getInventoryCategories();
       sel.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
         '<option value="__new__">＋ 新規カテゴリを追加</option>';
+      if (item && item.category && cats.includes(item.category)) sel.value = item.category;
       document.getElementById('inv-new-category-group').classList.add('hidden');
+      document.getElementById('inv-modal-delete-btn').classList.toggle('hidden', !item);
       document.getElementById('inventory-modal').classList.remove('hidden');
     }
 
     function filterPickerInventory() {
-      const q = (document.getElementById('picker-search-input').value || '').trim().toLowerCase();
-      const filtered = (state.inventory || []).filter(i => !q || String(i.name || '').toLowerCase().includes(q));
+      const q = (document.getElementById('picker-search-input').value || '').trim();
+      const filtered = (state.inventory || []).filter(i => matchesInventoryQuery(i.name, q));
       const list = document.getElementById('picker-inventory-list');
       if (filtered.length === 0) {
         list.innerHTML = '<div class="empty">該当する在庫がありません</div>';
@@ -889,7 +1039,7 @@
         <div class="card inv-row" style="padding:9px 10px;">
           <div class="card-body">
             <div class="card-title">${esc(i.name)}</div>
-            <div style="font-size:10px;color:#64748b;">現在庫: ${Number(i.qty || 0)}${esc(i.unit || '')}</div>
+            <div style="font-size:10px;color:#64748b;">現在庫: ${Number(i.qty || 0)}</div>
           </div>
           <button type="button" class="btn btn-primary btn-sm" data-action="pick-inv" data-id="${esc(i.id)}">選択</button>
         </div>
@@ -922,7 +1072,14 @@
       document.getElementById('ai-review-title').textContent = titles[mode] || 'AI解析結果の確認';
       const container = document.getElementById('ai-review-list');
       if (mode === 'document') {
-        container.innerHTML = items.map((it, idx) => `
+        container.innerHTML = items.map((it, idx) => {
+          const rawDue = String(it.due_date || '').trim();
+          const isIsoDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDue);
+          const memoParts = [];
+          if (!isIsoDate && rawDue) memoParts.push('期限目安: ' + rawDue);
+          if (it.notes) memoParts.push(String(it.notes).trim());
+          const autoMemo = it.memo !== undefined ? String(it.memo || '') : memoParts.join('\n');
+          return `
           <div class="ai-item-box">
             <div class="field-group">
               <label class="field-label" for="ai-doc-title-${idx}">タイトル<span class="field-hint">To-Do #${idx + 1}</span></label>
@@ -935,11 +1092,15 @@
               </div>
               <div class="field-group">
                 <label class="field-label" for="ai-doc-due-${idx}">期限<span class="field-hint">任意</span></label>
-                <input id="ai-doc-due-${idx}" class="input" type="date" data-ai-idx="${idx}" data-ai-field="due_date" value="${esc(it.due_date || '')}" />
+                <input id="ai-doc-due-${idx}" class="input" type="date" data-ai-idx="${idx}" data-ai-field="due_date" value="${esc(isIsoDate ? rawDue : '')}" />
               </div>
             </div>
-          </div>
-        `).join('');
+            <div class="field-group">
+              <label class="field-label" for="ai-doc-memo-${idx}">メモ<span class="field-hint">持ち物・補足（自動抽出）</span></label>
+              <textarea id="ai-doc-memo-${idx}" class="input" rows="2" data-ai-idx="${idx}" data-ai-field="memo" placeholder="例：母子手帳を持参">${esc(autoMemo)}</textarea>
+            </div>
+          </div>`;
+        }).join('');
       } else {
         container.innerHTML = items.map((it, idx) => `
           <div class="ai-item-box">
@@ -947,15 +1108,9 @@
               <label class="field-label" for="ai-inv-name-${idx}">品目名<span class="field-hint">在庫候補 #${idx + 1}</span></label>
               <input id="ai-inv-name-${idx}" class="input" data-ai-idx="${idx}" data-ai-field="name" value="${esc(it.name || '')}" placeholder="例：牛乳、おむつ" />
             </div>
-            <div class="grid-2">
-              <div class="field-group">
-                <label class="field-label" for="ai-inv-qty-${idx}">数量</label>
-                <input id="ai-inv-qty-${idx}" class="input" type="number" min="1" data-ai-idx="${idx}" data-ai-field="qty" value="${esc(it.qty || 1)}" placeholder="例：1" />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="ai-inv-unit-${idx}">単位</label>
-                <input id="ai-inv-unit-${idx}" class="input" data-ai-idx="${idx}" data-ai-field="unit" value="${esc(it.unit || '個')}" placeholder="例：個、本、袋" />
-              </div>
+            <div class="field-group">
+              <label class="field-label" for="ai-inv-qty-${idx}">数量</label>
+              <input id="ai-inv-qty-${idx}" class="input" type="number" min="1" data-ai-idx="${idx}" data-ai-field="qty" value="${esc(it.qty || 1)}" placeholder="例：1" />
             </div>
           </div>
         `).join('');
@@ -1010,6 +1165,7 @@
               title: it.title,
               category: it.category || '役所・手続き',
               due_date: it.due_date || '',
+              memo: it.memo || '',
               assignee: 'どちらでも',
               status: 'open',
             };
@@ -1025,7 +1181,6 @@
               name: it.name,
               category: it.category || '食料',
               qty: Math.max(1, Number(it.qty) || 1),
-              unit: it.unit || '個',
             };
             const res = await callGas('upsertInventory', invPayload, '在庫へ反映中...');
             upsertLocalInventory(res.item, Object.assign({ id: res.id }, invPayload, { qty: res.qty || invPayload.qty }));
@@ -1086,24 +1241,35 @@
         const title = document.getElementById('todo-title-input').value.trim();
         if (!title) return showToast('タイトルを入力してください');
         const orig = state.editingTodoId ? state.todos.find(t => String(t.id) === String(state.editingTodoId)) : null;
+        const tempId = orig ? orig.id : ('t_' + Date.now());
         const payload = {
+          id: tempId,
           type: 'todo',
           title,
           category: document.getElementById('todo-category-input').value,
           assignee: document.getElementById('todo-assignee-input').value,
           due_date: document.getElementById('todo-due-input').value,
+          memo: document.getElementById('todo-memo-input').value.trim().slice(0, 2000),
           status: (orig && isTodoDone(orig)) ? 'done' : 'open',
         };
-        if (orig) payload.id = orig.id;
-        try {
-          const res = await callGas('upsertTodo', payload, orig ? '更新中...' : '保存中...');
-          if (upsertLocalTodo(res.item, Object.assign({ id: res.id }, payload))) render();
-          else await syncAll();
-          document.getElementById('todo-modal').classList.add('hidden');
-          showToast(orig ? 'To-Doを更新しました' : 'To-Doを追加しました');
-        } catch (err) {
-          showToast('保存失敗: ' + (err && err.message ? err.message : '通信エラー'));
-        }
+        const snap = { todos: state.todos.map(x => Object.assign({}, x)) };
+        upsertLocalTodo(payload);
+        document.getElementById('todo-modal').classList.add('hidden');
+        render();
+        showToast(orig ? 'To-Doを更新しました' : 'To-Doを追加しました');
+        enqueueOptimisticWrite('To-Do保存', 'upsertTodo', payload, snap, res => {
+          if (res && res.item) { upsertLocalTodo(res.item); render(); }
+        });
+      } else if (action === 'delete-todo') {
+        const id = state.editingTodoId;
+        const target = state.todos.find(t => String(t.id) === String(id));
+        if (!target || !confirm(`「${target.title}」を削除しますか？`)) return;
+        const snap = { todos: state.todos.map(x => Object.assign({}, x)) };
+        state.todos = state.todos.filter(t => String(t.id) !== String(id));
+        document.getElementById('todo-modal').classList.add('hidden');
+        render();
+        showToast('To-Doを削除しました');
+        enqueueOptimisticWrite('To-Do削除', 'deleteTodo', { id }, snap);
       } else if (action === 'open-shop') {
         openShoppingModal();
       } else if (action === 'edit-shop') {
@@ -1112,7 +1278,9 @@
         const rawName = document.getElementById('shopping-title-input').value.trim();
         if (!rawName) return showToast('品目名を入力してください');
         const orig = state.editingShoppingId ? state.todos.find(t => String(t.id) === String(state.editingShoppingId)) : null;
+        const tempId = orig ? orig.id : ('s_' + Date.now());
         const payload = {
+          id: tempId,
           type: 'shopping',
           title: `${rawName} を買う`,
           category: '買い物',
@@ -1120,29 +1288,80 @@
           assignee: document.getElementById('shopping-assignee-input').value,
           qty: Math.max(1, parseInt(document.getElementById('shopping-qty-input').value, 10) || 1),
           unit: '',
+          memo: '',
           status: (orig && isTodoDone(orig)) ? 'done' : 'open',
         };
-        if (orig) payload.id = orig.id;
-        try {
-          const res = await callGas('upsertTodo', payload, orig ? '更新中...' : '買い物リストへ登録中...');
-          if (upsertLocalTodo(res.item, Object.assign({ id: res.id }, payload))) render();
-          else await syncAll();
-          document.getElementById('shopping-modal').classList.add('hidden');
-          showToast(orig ? '買い物アイテムを更新しました' : `「${rawName}」を買い物リストに追加しました`);
-        } catch (err) {
-          showToast('保存失敗: ' + (err && err.message ? err.message : '通信エラー'));
-        }
+        const snap = { todos: state.todos.map(x => Object.assign({}, x)) };
+        upsertLocalTodo(payload);
+        document.getElementById('shopping-modal').classList.add('hidden');
+        render();
+        showToast(orig ? '買い物アイテムを更新しました' : `「${rawName}」を買い物リストに追加しました`);
+        enqueueOptimisticWrite('買い物保存', 'upsertTodo', payload, snap, res => {
+          if (res && res.item) { upsertLocalTodo(res.item); render(); }
+        });
+      } else if (action === 'delete-shopping') {
+        const id = state.editingShoppingId;
+        const target = state.todos.find(t => String(t.id) === String(id));
+        if (!target || !confirm(`「${target.title}」を削除しますか？`)) return;
+        const snap = { todos: state.todos.map(x => Object.assign({}, x)) };
+        state.todos = state.todos.filter(t => String(t.id) !== String(id));
+        document.getElementById('shopping-modal').classList.add('hidden');
+        render();
+        showToast('買い物アイテムを削除しました');
+        enqueueOptimisticWrite('買い物削除', 'deleteTodo', { id }, snap);
       } else if (action === 'toggle-todo') {
         const item = state.todos.find(t => String(t.id) === String(btn.dataset.id));
         if (!item) return;
-        try {
-          const nextPayload = Object.assign({}, item, { status: isTodoDone(item) ? 'open' : 'done' });
-          const res = await callGas('upsertTodo', nextPayload, '更新中...');
-          if (upsertLocalTodo(res.item, Object.assign({ id: res.id }, nextPayload))) render();
-          else await syncAll();
-        } catch (err) {
-          showToast('更新失敗: ' + (err && err.message ? err.message : '通信エラー'));
-        }
+        const snap = { todos: state.todos.map(x => Object.assign({}, x)) };
+        const nextPayload = Object.assign({}, item, { status: isTodoDone(item) ? 'open' : 'done' });
+        upsertLocalTodo(nextPayload);
+        render();
+        enqueueOptimisticWrite('完了状態更新', 'upsertTodo', nextPayload, snap, res => {
+          if (res && res.item) upsertLocalTodo(res.item);
+        });
+      } else if (action === 'open-store-modal') {
+        document.getElementById('new-store-input').value = '';
+        renderStoreManageList();
+        document.getElementById('store-manage-modal').classList.remove('hidden');
+      } else if (action === 'add-store') {
+        const name = document.getElementById('new-store-input').value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 20);
+        if (!name) return showToast('店舗名を入力してください');
+        const cur = getStoreList().slice();
+        if (cur.includes(name)) return showToast('すでに登録されています');
+        const snap = { shoppingStores: cur.slice() };
+        state.shoppingStores = [...cur, name];
+        document.getElementById('new-store-input').value = '';
+        renderStoreManageList();
+        populateStoreSelect(name);
+        showToast(`店舗「${name}」を追加しました`);
+        enqueueOptimisticWrite('店舗追加', 'setShoppingStores', { stores: state.shoppingStores }, snap);
+      } else if (action === 'rename-store') {
+        const idx = Number(btn.dataset.idx);
+        const inp = document.querySelector(`#store-manage-list input[data-store-idx="${idx}"]`);
+        const nextName = inp ? inp.value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 20) : '';
+        if (!nextName) return showToast('店舗名を入力してください');
+        const cur = getStoreList().slice();
+        if (cur.some((s, i) => i !== idx && s === nextName)) return showToast('同名の店舗があります');
+        const snap = { shoppingStores: cur.slice() };
+        cur[idx] = nextName;
+        state.shoppingStores = cur;
+        renderStoreManageList();
+        populateStoreSelect(nextName);
+        showToast('店舗名を更新しました');
+        enqueueOptimisticWrite('店舗修正', 'setShoppingStores', { stores: state.shoppingStores }, snap);
+      } else if (action === 'delete-store') {
+        const idx = Number(btn.dataset.idx);
+        const cur = getStoreList().slice();
+        if (cur.length <= 1) return showToast('店舗は最低1件必要です');
+        const target = cur[idx];
+        if (!target || !confirm(`店舗「${target}」を削除しますか？`)) return;
+        const snap = { shoppingStores: cur.slice() };
+        cur.splice(idx, 1);
+        state.shoppingStores = cur;
+        renderStoreManageList();
+        populateStoreSelect(cur[0]);
+        showToast(`店舗「${target}」を削除しました`);
+        enqueueOptimisticWrite('店舗削除', 'setShoppingStores', { stores: state.shoppingStores }, snap);
       } else if (action === 'open-picker') {
         document.getElementById('picker-search-input').value = '';
         filterPickerInventory();
@@ -1152,26 +1371,41 @@
         document.getElementById('inventory-picker-modal').classList.add('hidden');
         if (inv) openShoppingModal(null, { name: inv.name });
       } else if (action === 'adjust-stock') {
-        try {
-          const res = await callGas('adjustStock', { id: btn.dataset.id, delta: Number(btn.dataset.delta || 0) }, '在庫を更新中...');
-          const target = state.inventory.find(x => String(x.id) === String(btn.dataset.id));
-          if (target && typeof res.qty === 'number') {
+        const target = state.inventory.find(x => String(x.id) === String(btn.dataset.id));
+        if (!target) return;
+        const delta = Number(btn.dataset.delta || 0);
+        const snap = { inventory: state.inventory.map(x => Object.assign({}, x)) };
+        target.qty = Math.max(0, Number(target.qty || 0) + delta);
+        updateInventoryListOnly();
+        enqueueOptimisticWrite('在庫数更新', 'adjustStock', { id: btn.dataset.id, delta }, snap, res => {
+          if (res && typeof res.qty === 'number') {
             target.qty = res.qty;
             if (res.updated_by) target.updated_by = res.updated_by;
             if (res.updated_at) target.updated_at = res.updated_at;
-            updateInventoryListOnly();
-          } else {
-            await syncAll();
           }
-        } catch (err) {
-          showToast('在庫更新失敗: ' + (err && err.message ? err.message : '通信エラー'));
-        }
+        });
+      } else if (action === 'delete-digest') {
+        const id = btn.dataset.id;
+        const digests = (state.city && state.city.digests) || [];
+        const target = digests.find(d => String(d.id) === String(id));
+        if (!target || !confirm(`市情報「${target.title}」を削除しますか？`)) return;
+        const snap = { city: Object.assign({}, state.city, { digests: digests.slice() }) };
+        state.city.digests = digests.filter(d => String(d.id) !== String(id));
+        render();
+        showToast('市情報を削除しました');
+        enqueueOptimisticWrite('市情報削除', 'deleteDigest', { id }, snap);
       } else if (action === 'city-to-todo') {
         const title = btn.dataset.title || '';
         const url = btn.dataset.url || '';
-        openTodoModal(null, { title: title + (url ? '（市HP確認）' : ''), category: '役所・手続き' });
+        const d = ((state.city && state.city.digests) || []).find(x => String(x.id) === String(btn.dataset.id));
+        const memoParts = [];
+        if (d && d.summary) memoParts.push(String(d.summary).trim());
+        if (url) memoParts.push('公式ページ: ' + url);
+        openTodoModal(null, { title: title + (url ? '（市HP確認）' : ''), category: '役所・手続き', memo: memoParts.join('\n') });
       } else if (action === 'open-inv-modal') {
         openInventoryModal();
+      } else if (action === 'edit-inv') {
+        openInventoryModal(btn.dataset.id);
       } else if (action === 'submit-inventory') {
         const name = document.getElementById('inv-name-input').value.trim();
         if (!name) return showToast('品目名を入力してください');
@@ -1182,17 +1416,41 @@
           if (!category) return showToast('新規カテゴリ名を入力してください');
           if (category.length > 20) return showToast('カテゴリ名は20文字以内で入力してください');
         }
-        const qty = Math.max(1, parseInt(document.getElementById('inv-qty-input').value, 10) || 1);
-        const unit = document.getElementById('inv-unit-input').value.trim() || '個';
-        try {
-          const res = await callGas('upsertInventory', { name, category, qty, unit }, '在庫を追加中...');
-          if (upsertLocalInventory(res.item, { id: res.id, name, category, qty: res.qty || qty, unit })) render();
-          else await syncAll();
-          document.getElementById('inventory-modal').classList.add('hidden');
-          showToast(`「${name}」を在庫に追加しました`);
-        } catch (err) {
-          showToast('在庫追加失敗: ' + (err && err.message ? err.message : '通信エラー'));
+        const orig = state.editingInventoryId ? state.inventory.find(x => String(x.id) === String(state.editingInventoryId)) : null;
+        const rawQty = parseInt(document.getElementById('inv-qty-input').value, 10);
+        const qty = orig ? Math.max(0, isNaN(rawQty) ? 0 : rawQty) : Math.max(1, isNaN(rawQty) ? 1 : rawQty);
+        const snap = { inventory: state.inventory.map(x => Object.assign({}, x)) };
+        const payload = orig
+          ? { id: orig.id, name, category, qty, setExact: true }
+          : { name, category, qty };
+        const tempId = orig ? orig.id : ('inv_' + Date.now());
+        if (orig) {
+          upsertLocalInventory({ id: orig.id, name, category, qty });
+        } else {
+          const dup = state.inventory.find(x => String(x.name || '').trim() === name);
+          if (dup) dup.qty = Number(dup.qty || 0) + qty;
+          else upsertLocalInventory({ id: tempId, name, category, qty });
         }
+        document.getElementById('inventory-modal').classList.add('hidden');
+        render();
+        showToast(orig ? `「${name}」を更新しました` : `「${name}」を在庫に追加しました`);
+        enqueueOptimisticWrite(orig ? '在庫更新' : '在庫追加', 'upsertInventory', payload, snap, res => {
+          if (res && res.item) {
+            state.inventory = state.inventory.filter(x => String(x.id) !== String(tempId) || String(res.item.id) === String(tempId));
+            upsertLocalInventory(res.item);
+            render();
+          }
+        });
+      } else if (action === 'delete-inventory') {
+        const id = state.editingInventoryId;
+        const target = state.inventory.find(x => String(x.id) === String(id));
+        if (!target || !confirm(`在庫「${target.name}」を削除しますか？`)) return;
+        const snap = { inventory: state.inventory.map(x => Object.assign({}, x)) };
+        state.inventory = state.inventory.filter(x => String(x.id) !== String(id));
+        document.getElementById('inventory-modal').classList.add('hidden');
+        render();
+        showToast(`「${target.name}」を削除しました`);
+        enqueueOptimisticWrite('在庫削除', 'deleteInventory', { id }, snap);
       } else if (action === 'toggle-weekly-mail') {
         const current = !(state.city && state.city.weeklyMailEnabled === false);
         const nextEnabled = !current;
