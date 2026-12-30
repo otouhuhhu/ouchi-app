@@ -949,8 +949,22 @@
       const AGES = ['0歳', '1歳', '2歳', '3歳', '4歳', '5歳'];
       const monthsSet = new Set();
       const map = {};
+      const normMonth = (rawVal, fallbackVal) => {
+        const s = String(rawVal || '').replace(/^'/, '').trim();
+        if (/^\d{4}-\d{2}$/.test(s)) return s;
+        if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+          const d = new Date(s);
+          if (!Number.isNaN(d.getTime())) {
+            const jst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+            return jst.getUTCFullYear() + '-' + String(jst.getUTCMonth() + 1).padStart(2, '0');
+          }
+        }
+        const m = s.match(/(\d{4})[-/](\d{1,2})/);
+        if (m) return m[1] + '-' + String(parseInt(m[2], 10)).padStart(2, '0');
+        return fallbackVal ? String(fallbackVal).slice(0, 7) : '';
+      };
       raw.forEach(r => {
-        const m = String(r.target_month || String(r.updated_at || '').slice(0, 7) || '').trim();
+        const m = r.target_month ? normMonth(r.target_month, r.updated_at) : String(r.updated_at || '').slice(0, 7);
         const f = String(r.facility_name || '').trim();
         const a = String(r.age_class || '').trim();
         if (!m || !f || !AGES.includes(a)) return;
