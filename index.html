@@ -133,6 +133,39 @@
     .btn-sky { background: var(--sky-50); color: var(--sky-700); border: 1px solid var(--sky-200); }
     .btn-emerald { background: var(--emerald-50); color: var(--emerald-700); border: 1px solid var(--emerald-200); }
     .btn-ghost { background: var(--slate-100); color: var(--slate-700); border: 1px solid var(--slate-200); }
+    .btn-manage { background: #f0fdfa; color: #0f766e; border: 1.5px solid #14b8a6; font-weight: 700; }
+    .btn-manage:hover { background: #ccfbf1; }
+    .filter-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; }
+    .filter-pill { flex-shrink: 0; border: 1.5px solid var(--slate-200); background: var(--white); color: var(--slate-600); border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .filter-pill.active { background: var(--sky-50); border-color: #38bdf8; color: #0369a1; }
+    .vac-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #e2e8f0; padding: 4px; border-radius: 11px; margin-bottom: 10px; }
+    .vac-seg button { border: none; border-radius: 8px; padding: 7px 6px; font-size: 11px; font-weight: 700; background: transparent; color: #475569; cursor: pointer; }
+    .vac-seg button.active { background: #fff; color: var(--teal-600); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .vac-select { width: 100%; padding: 9px 10px; font-size: 13px; font-weight: 700; color: var(--slate-800); background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px; margin-bottom: 10px; }
+    .vac-status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .vac-pill { display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; }
+    .vac-pill-open { background: #ccfbf1; color: #0f766e; border: 1px solid #99f6e4; }
+    .vac-pill-one { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .vac-pill-zero { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .vac-pill-na { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+    .vac-dir-gray { font-size: 11px; color: #475569; font-weight: 600; }
+    .vac-dir-red { font-size: 10px; color: #be123c; font-weight: 800; white-space: nowrap; }
+    .vac-table-wrap { overflow-x: auto; border: 1px solid var(--slate-200); border-radius: 10px; }
+    .vac-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .vac-table th, .vac-table td { border-bottom: 1px solid var(--slate-200); padding: 7px 6px; text-align: center; white-space: nowrap; min-width: 54px; }
+    .vac-table th { background: #f1f5f9; color: #334155; font-weight: 700; }
+    .vac-table th.latest-col { background: #f0f9ff; color: #0369a1; }
+    .vac-table tbody tr { cursor: pointer; }
+    .vac-table tbody tr.selected td.sticky { background: #f0fdfa; color: #0f766e; }
+    .vac-table th.sticky, .vac-table td.sticky { position: sticky; left: 0; background: #fff; text-align: left; font-weight: 700; z-index: 1; min-width: 136px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--slate-200); }
+    .vac-table th.sticky { background: #f1f5f9; z-index: 2; }
+    .vac-zero { color: #94a3b8; }
+    .vac-one { background: #ecfdf5; color: #047857; font-weight: 800; }
+    .vac-many { background: #ccfbf1; color: #0f766e; font-weight: 800; }
+    .vac-na { color: #cbd5e1; }
+    .vac-latest { outline: 2px solid #38bdf8; outline-offset: -2px; }
+    .vac-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 10px; color: var(--slate-500); margin-top: 8px; }
+    .vac-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; margin-right: 3px; border: 1px solid #cbd5e1; }
     .btn-danger { background: var(--red-50); color: var(--red-600); border: 1px solid var(--red-100); }
     .todo-memo { font-size: 11px; color: var(--slate-600); line-height: 1.45; margin-top: 5px; background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 5px 8px; white-space: pre-wrap; word-break: break-word; }
     .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
@@ -344,7 +377,6 @@
           <div class="field-group">
             <label class="field-label" for="shopping-store-input">購入予定の店</label>
             <select id="shopping-store-input" class="select"></select>
-            <button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px;min-height:34px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-weight:700;" data-action="open-store-modal">🏪 店舗を管理</button>
           </div>
           <div class="field-group">
             <label class="field-label" for="shopping-assignee-input">担当</label>
@@ -358,6 +390,10 @@
         <div class="field-group">
           <label class="field-label" for="shopping-qty-input">数量</label>
           <input id="shopping-qty-input" class="input" type="number" min="1" value="1" placeholder="例：1" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="shopping-memo-input">メモ<span class="field-hint">任意（メーカー・サイズ等）</span></label>
+          <textarea id="shopping-memo-input" class="input" rows="2" maxlength="2000" placeholder="例：低脂肪タイプを優先"></textarea>
         </div>
         <button type="button" id="shopping-modal-submit-btn" class="btn btn-primary" data-action="submit-shopping">買い物リストに保存</button>
         <button type="button" id="shopping-modal-delete-btn" class="btn btn-danger hidden" data-action="delete-shopping">この買い物を削除</button>
@@ -378,10 +414,6 @@
         <div class="field-group">
           <label class="field-label" for="inv-category-select">カテゴリ<span class="field-hint">既存選択または新規追加</span></label>
           <select id="inv-category-select" class="select"></select>
-        </div>
-        <div id="inv-new-category-group" class="field-group hidden">
-          <label class="field-label" for="inv-new-category-input">新規カテゴリ名<span class="field-hint">最大20文字</span></label>
-          <input id="inv-new-category-input" class="input" type="text" maxlength="20" placeholder="例：ベビー用品" />
         </div>
         <div class="field-group">
           <label class="field-label" for="inv-qty-input">数量</label>
@@ -491,6 +523,12 @@
       tab: 'todo',
       todoSubTab: 'todo',
       todoFilter: 'open',
+      todoAssigneeFilter: 'all',
+      citySubTab: 'news',
+      vacAge: '1歳',
+      vacRange: 6,
+      vacSelectedNursery: 'あゆみ保育園',
+      vacOnlyOpen: false,
       editingTodoId: null,
       editingShoppingId: null,
       editingInventoryId: null,
@@ -705,19 +743,7 @@
         if (Array.isArray(data.inventoryCategories) && data.inventoryCategories.length > 0) {
           state.inventoryCategories = data.inventoryCategories;
         }
-        state.inventoryReadings = (data.inventoryReadings && typeof data.inventoryReadings === 'object') ? data.inventoryReadings : {};
         render();
-        // CHG-012 (ISS-044): 読み仮名未登録の既存在庫がある場合のみ裏で1回だけ補完
-        const hasMissingReading = (state.inventory || []).some(it => it && it.name && !state.inventoryReadings[String(it.name).trim()]);
-        if (hasMissingReading) {
-          callGas('refreshInventoryReadings', {}, '', { silent: true })
-            .then(r => {
-              if (r && r.inventoryReadings && typeof r.inventoryReadings === 'object') {
-                state.inventoryReadings = r.inventoryReadings;
-              }
-            })
-            .catch(() => {});
-        }
       } catch (err) {
         showToast('同期失敗: ' + (err && err.message ? err.message : '通信エラー'));
       }
@@ -766,7 +792,10 @@
       const list = (state.todos || []).filter(t => {
         const shopMatch = isShop ? isShoppingItem(t) : !isShoppingItem(t);
         const statusMatch = isOpen ? !isTodoDone(t) : isTodoDone(t);
-        return shopMatch && statusMatch;
+        const assigneeMatch = (!isShop && isOpen && state.todoAssigneeFilter !== 'all')
+          ? String(t.assignee || 'どちらでも') === state.todoAssigneeFilter
+          : true;
+        return shopMatch && statusMatch && assigneeMatch;
       });
 
       const cards = list.length === 0
@@ -785,7 +814,7 @@
                   <span class="tag tag-sky">${esc(t.assignee || 'どちらでも')}</span>
                   ${!isShop && t.due_date ? `<span class="tag tag-amber">期限: ${esc(String(t.due_date).slice(0, 10))}</span>` : ''}
                 </div>
-                ${!isShop && t.memo ? `<div class="todo-memo">${esc(t.memo).replace(/\n/g, '<br />')}</div>` : ''}
+                ${t.memo ? `<div class="todo-memo">${esc(t.memo).replace(/\n/g, '<br />')}</div>` : ''}
               </div>
               <button type="button" class="btn btn-ghost btn-sm" data-action="${isShop ? 'edit-shop' : 'edit-todo'}" data-id="${esc(t.id)}">編集</button>
             </div>
@@ -804,56 +833,34 @@
           </div>
           <div class="btn-row">
             ${isShop
-              ? `<button type="button" class="btn btn-ghost btn-sm" style="border:1px solid #cbd5e1;font-weight:700;" data-action="open-store-modal">🏪 店舗管理</button>
+              ? `<button type="button" class="btn btn-manage btn-sm" data-action="open-store-modal">🏪 店舗管理</button>
                  <button type="button" class="btn btn-emerald btn-sm" data-action="open-picker">＋ 在庫から</button>
                  <button type="button" class="btn btn-primary btn-sm" data-action="open-shop">＋ 追加</button>`
               : `<button type="button" class="btn btn-sky btn-sm" data-action="open-ai" data-mode="document">📄 書類AI</button>
                  <button type="button" class="btn btn-primary btn-sm" data-action="open-todo">＋ 追加</button>`}
           </div>
         </div>
+        ${(!isShop && isOpen) ? `
+          <div class="filter-pills" aria-label="担当者で絞り込み">
+            ${[['all', '全員'], ['将弥', '将弥'], ['ひなこ', 'ひなこ'], ['どちらでも', 'どちらでも']].map(([val, lbl]) =>
+              `<button type="button" class="filter-pill ${state.todoAssigneeFilter === val ? 'active' : ''}" data-action="set-todo-assignee" data-val="${esc(val)}">${esc(lbl)}</button>`
+            ).join('')}
+          </div>
+        ` : ''}
         <div class="card-list">${cards}</div>
       `;
     }
 
 
-    // CHG-016 (ISS-038): かな・カナ・半角/全角・定番食材漢字の表記ゆれ吸収検索
-    const KANJI_READING_MAP = [
-      ['牛乳', 'ぎゅうにゅう'], ['卵', 'たまご'], ['玉子', 'たまご'], ['鶏肉', 'とりにく'],
-      ['豚肉', 'ぶたにく'], ['牛肉', 'ぎゅうにく'], ['ひき肉', 'ひきにく'], ['挽肉', 'ひきにく'],
-      ['長ネギ', 'ながねぎ'], ['長ねぎ', 'ながねぎ'], ['玉ねぎ', 'たまねぎ'], ['玉葱', 'たまねぎ'],
-      ['人参', 'にんじん'], ['大根', 'だいこん'], ['白菜', 'はくさい'], ['豆腐', 'とうふ'],
-      ['納豆', 'なっとう'], ['醤油', 'しょうゆ'], ['味噌', 'みそ'], ['砂糖', 'さとう'],
-      ['塩', 'しお'], ['米', 'こめ'], ['お米', 'おこめ'], ['小麦粉', 'こむぎこ'],
-      ['片栗粉', 'かたくりこ'], ['油', 'あぶら'], ['食パン', 'しょくぱん'], ['麺', 'めん'],
-      ['野菜', 'やさい'], ['果物', 'くだもの'], ['魚', 'さかな'], ['肉', 'にく'],
-      ['お肉', 'おにく'], ['洗剤', 'せんざい'], ['柔軟剤', 'じゅうなんざい'], ['石鹸', 'せっけん'],
-      ['歯磨き', 'はみがき'], ['歯ブラシ', 'はぶらし'], ['紙おむつ', 'かみおむつ'], ['お尻拭き', 'おしりふき'],
-      ['電動鼻吸い機', 'でんどうはなすいき'], ['鼻吸い機', 'はなすいき'], ['体温計', 'たいおんけい'],
-      ['哺乳瓶', 'ほにゅうびん'], ['爪切り', 'つめきり'], ['綿棒', 'めんぼう'], ['加湿器', 'かしつき'],
-      ['離乳食', 'りにゅうしょく'], ['お茶', 'おちゃ'], ['水', 'みず'], ['珈琲', 'コーヒー'], ['紅茶', 'こうちゃ'],
-    ];
-
+    // CHG-001 (ISS-050): 品目名の通常部分一致検索（ひらがな読み変換廃止）
     function normalizeSearchText(str) {
-      let s = String(str || '').normalize('NFKC').trim().toLowerCase();
-      s = s.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
-      return s.replace(/\s+/g, '');
+      return String(str || '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g, '');
     }
 
     function matchesInventoryQuery(name, rawQuery) {
       const q = normalizeSearchText(rawQuery);
       if (!q) return true;
-      const rawName = String(name || '').trim();
-      const base = normalizeSearchText(rawName);
-      if (base.includes(q)) return true;
-      const cached = (typeof state !== 'undefined' && state && state.inventoryReadings && state.inventoryReadings[rawName]) || '';
-      if (cached && normalizeSearchText(cached).includes(q)) return true;
-      for (const [kanji, reading] of KANJI_READING_MAP) {
-        const kNorm = normalizeSearchText(kanji);
-        const rNorm = normalizeSearchText(reading);
-        if (base.includes(kNorm) && (rNorm.includes(q) || q.includes(rNorm))) return true;
-        if (q.includes(kNorm) && base.includes(rNorm)) return true;
-      }
-      return false;
+      return normalizeSearchText(name).includes(q);
     }
 
     function sortCityDigestsClient(list) {
@@ -919,20 +926,194 @@
         <div class="btn-row" style="margin-bottom:10px;">
           <button type="button" class="btn btn-sky btn-sm" data-action="open-ai" data-mode="receipt">🧾 レシートAI解析</button>
           <button type="button" class="btn btn-emerald btn-sm" data-action="open-ai" data-mode="product">📷 商品写真AI</button>
-          <button type="button" class="btn btn-ghost btn-sm" style="border:1px solid #cbd5e1;font-weight:700;" data-action="open-cat-modal">🏷️ カテゴリ管理</button>
+          <button type="button" class="btn btn-manage btn-sm" data-action="open-cat-modal">🏷️ カテゴリ管理</button>
           <button type="button" class="btn btn-primary btn-sm" data-action="open-inv-modal">＋ 手動追加</button>
         </div>
         <div class="search-row">
-          <input id="inventory-search-input" type="text" class="input search-input" style="width:100%;" value="${esc(state.inventorySearch)}" placeholder="品目名で検索（例: ぎゅうにゅう、ながねぎ）" />
+          <input id="inventory-search-input" type="text" class="input search-input" style="width:100%;" value="${esc(state.inventorySearch)}" placeholder="品目名で検索（例: 牛乳、長ネギ）" />
         </div>
         <div id="inventory-list-container">${buildInventoryListHtml()}</div>
       `;
     }
 
+    function buildVacancyViewHtml() {
+      const raw = (state.city && Array.isArray(state.city.vacancy)) ? state.city.vacancy : [];
+      if (raw.length === 0) {
+        return `
+          <div class="card" style="text-align:center;color:#64748b;font-size:12px;padding:18px 12px;">
+            まだ「保育所等募集状況一覧表」の履歴データがありません。<br />
+            「市のお知らせ」タブの <strong>今すぐ手動取得</strong> を実行すると自動取り込みされます。
+          </div>
+        `;
+      }
+      const AGES = ['0歳', '1歳', '2歳', '3歳', '4歳', '5歳'];
+      const monthsSet = new Set();
+      const map = {};
+      raw.forEach(r => {
+        const m = String(r.target_month || String(r.updated_at || '').slice(0, 7) || '').trim();
+        const f = String(r.facility_name || '').trim();
+        const a = String(r.age_class || '').trim();
+        if (!m || !f || !AGES.includes(a)) return;
+        monthsSet.add(m);
+        if (!map[f]) map[f] = {};
+        if (!map[f][a]) map[f][a] = {};
+        const st = String(r.status == null ? '' : r.status).trim();
+        map[f][a][m] = /^\d+$/.test(st) ? parseInt(st, 10) : (st === '-' || st === '―' || st === '' ? null : st);
+      });
+      const allMonths = Array.from(monthsSet).sort();
+      const facilities = Object.keys(map).sort((a, b) => a.localeCompare(b, 'ja'));
+      if (allMonths.length === 0 || facilities.length === 0) {
+        return '<div class="empty">表示できる募集データがありません</div>';
+      }
+      const age = AGES.includes(state.vacAge) ? state.vacAge : '1歳';
+      const range = [3, 6, 12].includes(Number(state.vacRange)) ? Number(state.vacRange) : 6;
+      const selected = facilities.includes(state.vacSelectedNursery)
+        ? state.vacSelectedNursery
+        : (facilities.includes('あゆみ保育園') ? 'あゆみ保育園' : facilities[0]);
+      state.vacSelectedNursery = selected;
+
+      const sliceMonths = allMonths.slice(Math.max(0, allMonths.length - range));
+      const latestMonth = allMonths[allMonths.length - 1];
+      const shortLbl = m => {
+        const p = m.split('-');
+        if (p.length !== 2) return m;
+        return p[1] === '01' ? (p[0].slice(2) + '/1') : (parseInt(p[1], 10) + '月');
+      };
+
+      const series = sliceMonths.map(m => {
+        const v = (map[selected] && map[selected][age]) ? map[selected][age][m] : null;
+        return v === undefined ? null : v;
+      });
+      const latestVal = series[series.length - 1];
+      let pillClass = 'vac-pill-zero';
+      let pillText = '最新 0名（募集なし）';
+      if (latestVal === null || latestVal === undefined) { pillClass = 'vac-pill-na'; pillText = '対象年齢外'; }
+      else if (typeof latestVal === 'number' && latestVal >= 2) { pillClass = 'vac-pill-open'; pillText = `最新 ${latestVal}名募集`; }
+      else if (latestVal === 1) { pillClass = 'vac-pill-one'; pillText = '最新 1名募集'; }
+      else if (typeof latestVal === 'string') { pillClass = 'vac-pill-open'; pillText = `最新 ${latestVal}`; }
+
+      let chartHtml = '';
+      const hasNum = series.some(v => typeof v === 'number');
+      if (!hasNum || latestVal === null) {
+        chartHtml = `<div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:18px 12px;text-align:center;font-size:12px;color:#64748b;">この園は「${esc(age)}」の受入対象外または数値データがありません。</div>`;
+      } else {
+        const maxVal = Math.max(2, ...series.map(v => typeof v === 'number' ? v : 0));
+        const tickStep = maxVal <= 4 ? 1 : Math.ceil(maxVal / 4);
+        const yMax = Math.ceil(maxVal / tickStep) * tickStep;
+        const topY = 26, baseY = 104, chartH = baseY - topY, leftX = 36, rightX = 304;
+        const xStep = series.length > 1 ? (rightX - leftX) / (series.length - 1) : 0;
+        const ticks = [];
+        for (let t = 0; t <= yMax; t += tickStep) {
+          const y = baseY - Math.round((t / yMax) * chartH);
+          ticks.push(`<line x1="${leftX}" y1="${y}" x2="${rightX}" y2="${y}" stroke="${t === 0 ? '#94a3b8' : '#e2e8f0'}" stroke-width="1" ${t === 0 ? '' : 'stroke-dasharray="3 3"'} /><text x="${leftX - 7}" y="${y + 3.5}" text-anchor="end" font-size="9.5" fill="#64748b">${t}</text>`);
+        }
+        const pts = series.map((v, i) => {
+          const val = typeof v === 'number' ? v : 0;
+          const x = series.length > 1 ? Math.round(leftX + i * xStep) : Math.round((leftX + rightX) / 2);
+          const y = baseY - Math.round((val / yMax) * chartH);
+          const isLatest = i === series.length - 1;
+          const xLabel = range === 3 ? sliceMonths[i] : shortLbl(sliceMonths[i]);
+          const showX = range <= 6 || i === 0 || isLatest || i % 2 === 1;
+          const showV = range <= 6 || isLatest || i === 0 || val === maxVal || val !== (typeof series[i - 1] === 'number' ? series[i - 1] : 0);
+          return { x, y, val, xLabel, showX, showV, isLatest };
+        });
+        const poly = pts.map(p => `${p.x},${p.y}`).join(' ');
+        const area = pts.length > 1 ? `${pts[0].x},${baseY} ${poly} ${pts[pts.length - 1].x},${baseY}` : '';
+        chartHtml = `
+          <svg viewBox="0 0 330 134" style="width:100%;height:auto;display:block;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;" role="img" aria-label="${esc(selected)} ${esc(age)} 募集人数推移">
+            <text x="10" y="15" font-size="9.5" fill="#64748b">募集人数(名)</text>
+            ${ticks.join('')}
+            ${area ? `<polygon fill="rgba(13,148,136,.12)" points="${area}" />` : ''}
+            ${pts.length > 1 ? `<polyline fill="none" stroke="#0d9488" stroke-width="${range === 12 ? 2.4 : 3}" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />` : ''}
+            ${pts.map(p => `
+              <circle cx="${p.x}" cy="${p.y}" r="${p.isLatest ? 5.5 : (range === 12 ? 3.2 : 4.2)}" fill="${p.isLatest ? '#0284c7' : '#0d9488'}" stroke="#fff" stroke-width="1.8" />
+              ${p.showV ? `<text x="${p.x}" y="${p.y - (p.isLatest ? 9 : 7)}" text-anchor="middle" font-size="${range === 12 ? (p.isLatest ? '10' : '9') : '10.5'}" font-weight="${p.isLatest ? '800' : '700'}" fill="${p.isLatest ? '#0369a1' : '#0f172a'}">${range === 3 || p.isLatest ? p.val + '名' : p.val}</text>` : ''}
+              ${p.showX ? `<text x="${p.x}" y="122" text-anchor="middle" font-size="${range === 12 ? '8.5' : '9.5'}" font-weight="${p.isLatest ? '700' : '400'}" fill="${p.isLatest ? '#0369a1' : '#475569'}">${esc(p.xLabel)}</text>` : ''}
+            `).join('')}
+          </svg>
+        `;
+      }
+
+      const revMonths = sliceMonths.slice().reverse();
+      const tableRows = state.vacOnlyOpen
+        ? facilities.filter(f => { const v = map[f] && map[f][age] ? map[f][age][latestMonth] : null; return typeof v === 'number' && v > 0; })
+        : facilities;
+
+      return `
+        <div class="filter-pills" aria-label="年齢選択">
+          ${AGES.map(a => `<button type="button" class="filter-pill ${a === age ? 'active' : ''}" data-action="set-vac-age" data-val="${esc(a)}">${esc(a)}</button>`).join('')}
+        </div>
+        <div class="vac-seg" role="tablist" aria-label="表示期間">
+          ${[3, 6, 12].map(r => `<button type="button" class="${r === range ? 'active' : ''}" data-action="set-vac-range" data-val="${r}">直近${r}か月</button>`).join('')}
+        </div>
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:13px;">📈 園別の募集人数推移</strong>
+            <span style="font-size:10px;color:#64748b;font-weight:600;">${esc(age)}・直近${range}か月</span>
+          </div>
+          <label class="field-label" for="vac-nursery-select">確認したい保育園</label>
+          <select id="vac-nursery-select" class="vac-select">
+            ${facilities.map(f => `<option value="${esc(f)}" ${f === selected ? 'selected' : ''}>${esc(f)}</option>`).join('')}
+          </select>
+          <div class="vac-status-row">
+            <span class="vac-pill ${pillClass}">${esc(pillText)}</span>
+            <span class="vac-dir-gray">←過去 / 最新→</span>
+          </div>
+          ${chartHtml}
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:13px;">📋 ${esc(age)} 募集人数一覧表</strong>
+            <span class="vac-dir-red">←最新 / 過去→</span>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#334155;margin-bottom:8px;">
+            <input type="checkbox" id="vac-only-open-chk" ${state.vacOnlyOpen ? 'checked' : ''} />
+            最新月（${esc(latestMonth)}）に募集あり（1名以上）の園のみ表示
+          </label>
+          ${tableRows.length === 0
+            ? '<div style="text-align:center;color:#64748b;font-size:12px;padding:12px 0;">最新月で募集のある園はありません</div>'
+            : `<div class="vac-table-wrap"><table class="vac-table">
+                <thead><tr><th class="sticky">保育所名</th>${revMonths.map((m, pi) => `<th class="${pi === 0 ? 'latest-col' : ''}">${esc(m)}</th>`).join('')}</tr></thead>
+                <tbody>
+                  ${tableRows.map(f => `
+                    <tr data-action="select-vac-nursery" data-val="${esc(f)}" class="${f === selected ? 'selected' : ''}">
+                      <td class="sticky" title="${esc(f)}">${esc(f)}</td>
+                      ${revMonths.map((m, pi) => {
+                        const v = map[f] && map[f][age] ? map[f][age][m] : null;
+                        const lt = pi === 0 ? ' vac-latest' : '';
+                        if (v === null || v === undefined) return `<td class="vac-na${lt}">―</td>`;
+                        if (v === 0) return `<td class="vac-zero${lt}">0</td>`;
+                        if (v === 1) return `<td class="vac-one${lt}">1</td>`;
+                        return `<td class="vac-many${lt}">${esc(v)}</td>`;
+                      }).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table></div>`}
+          <div class="vac-legend">
+            <span><i class="vac-dot" style="background:#ccfbf1;"></i>2名以上</span>
+            <span><i class="vac-dot" style="background:#ecfdf5;"></i>1名</span>
+            <span><i class="vac-dot" style="background:#fff;"></i>0名</span>
+            <span>― 対象外</span>
+            <span><i class="vac-dot" style="border-color:#38bdf8;border-width:2px;"></i>最新月</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderCityTab() {
+      const isVac = state.citySubTab === 'vacancy';
+      const subtabBar = `
+        <div class="subtabs">
+          <button type="button" class="subtab-btn ${!isVac ? 'active' : ''}" data-action="set-city-subtab" data-val="news">市のお知らせ</button>
+          <button type="button" class="subtab-btn ${isVac ? 'active' : ''}" data-action="set-city-subtab" data-val="vacancy">🏫 保育園募集一覧表示</button>
+        </div>
+      `;
+      if (isVac) return subtabBar + buildVacancyViewHtml();
+
       const digests = sortCityDigestsClient((state.city && state.city.digests) || []);
       const weeklyMailEnabled = !(state.city && state.city.weeklyMailEnabled === false);
-      return `
+      return subtabBar + `
         <div class="card" style="margin-bottom:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
             <strong style="font-size:12px;">週次メール配信（毎週月曜 9:00 JST）</strong>
@@ -1048,6 +1229,7 @@
       populateStoreSelect(item ? (item.shop || item.store || defaultStore) : defaultStore);
       document.getElementById('shopping-assignee-input').value = item ? (item.assignee || 'どちらでも') : 'どちらでも';
       document.getElementById('shopping-qty-input').value = item ? (item.qty || item.quantity || 1) : 1;
+      document.getElementById('shopping-memo-input').value = item ? (item.memo || '') : (preset.memo || '');
       document.getElementById('shopping-modal-delete-btn').classList.toggle('hidden', !item);
       document.getElementById('shopping-modal').classList.remove('hidden');
     }
@@ -1093,13 +1275,10 @@
       document.getElementById('inv-modal-submit-btn').textContent = item ? '変更を保存' : '在庫に追加する';
       document.getElementById('inv-name-input').value = item ? (item.name || '') : '';
       document.getElementById('inv-qty-input').value = item ? String(item.qty !== undefined ? item.qty : 0) : '1';
-      document.getElementById('inv-new-category-input').value = '';
       const sel = document.getElementById('inv-category-select');
       const cats = getInventoryCategories();
-      sel.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
-        '<option value="__new__">＋ 新規カテゴリを追加</option>';
+      sel.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
       if (item && item.category && cats.includes(item.category)) sel.value = item.category;
-      document.getElementById('inv-new-category-group').classList.add('hidden');
       document.getElementById('inv-modal-delete-btn').classList.toggle('hidden', !item);
       document.getElementById('inventory-modal').classList.remove('hidden');
     }
@@ -1307,6 +1486,21 @@
       } else if (action === 'set-filter') {
         state.todoFilter = btn.dataset.val;
         render();
+      } else if (action === 'set-todo-assignee') {
+        state.todoAssigneeFilter = btn.dataset.val || 'all';
+        render();
+      } else if (action === 'set-city-subtab') {
+        state.citySubTab = btn.dataset.val === 'vacancy' ? 'vacancy' : 'news';
+        render();
+      } else if (action === 'set-vac-age') {
+        state.vacAge = btn.dataset.val;
+        render();
+      } else if (action === 'set-vac-range') {
+        state.vacRange = Number(btn.dataset.val) || 6;
+        render();
+      } else if (action === 'select-vac-nursery') {
+        state.vacSelectedNursery = btn.dataset.val;
+        render();
       } else if (action === 'set-inv-view') {
         state.inventoryView = btn.dataset.val;
         render();
@@ -1365,7 +1559,7 @@
           assignee: document.getElementById('shopping-assignee-input').value,
           qty: Math.max(1, parseInt(document.getElementById('shopping-qty-input').value, 10) || 1),
           unit: '',
-          memo: '',
+          memo: document.getElementById('shopping-memo-input').value.trim().slice(0, 2000),
           status: (orig && isTodoDone(orig)) ? 'done' : 'open',
         };
         const snap = { todos: state.todos.map(x => Object.assign({}, x)) };
@@ -1549,12 +1743,7 @@
         const name = document.getElementById('inv-name-input').value.trim();
         if (!name) return showToast('品目名を入力してください');
         const selVal = document.getElementById('inv-category-select').value;
-        let category = selVal;
-        if (selVal === '__new__') {
-          category = document.getElementById('inv-new-category-input').value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
-          if (!category) return showToast('新規カテゴリ名を入力してください');
-          if (category.length > 20) return showToast('カテゴリ名は20文字以内で入力してください');
-        }
+        const category = selVal || 'その他';
         const orig = state.editingInventoryId ? state.inventory.find(x => String(x.id) === String(state.editingInventoryId)) : null;
         const rawQty = parseInt(document.getElementById('inv-qty-input').value, 10);
         const qty = orig ? Math.max(0, isNaN(rawQty) ? 0 : rawQty) : Math.max(1, isNaN(rawQty) ? 1 : rawQty);
@@ -1574,10 +1763,6 @@
         render();
         showToast(orig ? `「${name}」を更新しました` : `「${name}」を在庫に追加しました`);
         enqueueOptimisticWrite(orig ? '在庫更新' : '在庫追加', 'upsertInventory', payload, snap, res => {
-          if (res && res.reading && res.item && res.item.name) {
-            if (!state.inventoryReadings) state.inventoryReadings = {};
-            state.inventoryReadings[String(res.item.name).trim()] = res.reading;
-          }
           if (res && res.item) {
             state.inventory = state.inventory.filter(x => String(x.id) !== String(tempId) || String(res.item.id) === String(tempId));
             upsertLocalInventory(res.item);
@@ -1650,9 +1835,12 @@
       }, 150);
     });
     document.addEventListener('change', (e) => {
-      if (e.target && e.target.id === 'inv-category-select') {
-        const group = document.getElementById('inv-new-category-group');
-        if (group) group.classList.toggle('hidden', e.target.value !== '__new__');
+      if (e.target && e.target.id === 'vac-nursery-select') {
+        state.vacSelectedNursery = e.target.value;
+        render();
+      } else if (e.target && e.target.id === 'vac-only-open-chk') {
+        state.vacOnlyOpen = e.target.checked;
+        render();
       }
     });
   </script>
