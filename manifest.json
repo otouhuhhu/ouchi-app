@@ -1,7 +1,7 @@
 {
   "name": "おうちアプリ",
   "short_name": "おうちアプリ",
-  "description": "夫婦2人専用の家庭内To-Do・在庫・武蔵村山市情報管理PWA（3タブ構成・v2.6.0）",
+  "description": "夫婦2人専用の家庭内To-Do・在庫・武蔵村山市情報管理PWA（3タブ構成・v2.10.0）",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

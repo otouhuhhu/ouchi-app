@@ -342,8 +342,9 @@
         </div>
         <div class="grid-2">
           <div class="field-group">
-            <label class="field-label" for="shopping-store-input">購入予定の店<button type="button" class="close-btn" style="padding:1px 6px;font-size:10px;" data-action="open-store-modal">店舗管理</button></label>
+            <label class="field-label" for="shopping-store-input">購入予定の店</label>
             <select id="shopping-store-input" class="select"></select>
+            <button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px;min-height:34px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-weight:700;" data-action="open-store-modal">🏪 店舗を管理</button>
           </div>
           <div class="field-group">
             <label class="field-label" for="shopping-assignee-input">担当</label>
@@ -403,6 +404,22 @@
           <button type="button" class="btn btn-primary btn-sm" data-action="add-store">追加</button>
         </div>
         <div id="store-manage-list" class="card-list" style="max-height:240px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <!-- 在庫カテゴリマスタ管理モーダル（CHG-011：追加/修正/削除） -->
+    <div id="category-manage-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 class="modal-title">在庫カテゴリを管理</h3>
+          <button type="button" class="close-btn" data-action="close-modal" data-target="category-manage-modal">閉じる</button>
+        </div>
+        <p style="font-size:11px;color:#64748b;margin:0;">カテゴリを削除すると、該当する既存在庫は自動で「その他」へ移動します。「その他」は削除できません。</p>
+        <div style="display:flex;gap:6px;">
+          <input id="new-category-input" class="input" style="flex:1;" type="text" maxlength="20" placeholder="例：ベビー用品" />
+          <button type="button" class="btn btn-primary btn-sm" data-action="add-category">追加</button>
+        </div>
+        <div id="category-manage-list" class="card-list" style="max-height:240px;overflow-y:auto;"></div>
       </div>
     </div>
 
@@ -585,6 +602,7 @@
             if (snapshot.inventory) state.inventory = snapshot.inventory;
             if (snapshot.city) state.city = snapshot.city;
             if (snapshot.shoppingStores) state.shoppingStores = snapshot.shoppingStores;
+            if (snapshot.inventoryCategories) state.inventoryCategories = snapshot.inventoryCategories;
             render();
           }
           lastFailedTask = { label, action, payload, onSuccess };
@@ -684,7 +702,22 @@
         if (Array.isArray(data.shoppingStores) && data.shoppingStores.length > 0) {
           state.shoppingStores = data.shoppingStores;
         }
+        if (Array.isArray(data.inventoryCategories) && data.inventoryCategories.length > 0) {
+          state.inventoryCategories = data.inventoryCategories;
+        }
+        state.inventoryReadings = (data.inventoryReadings && typeof data.inventoryReadings === 'object') ? data.inventoryReadings : {};
         render();
+        // CHG-012 (ISS-044): 読み仮名未登録の既存在庫がある場合のみ裏で1回だけ補完
+        const hasMissingReading = (state.inventory || []).some(it => it && it.name && !state.inventoryReadings[String(it.name).trim()]);
+        if (hasMissingReading) {
+          callGas('refreshInventoryReadings', {}, '', { silent: true })
+            .then(r => {
+              if (r && r.inventoryReadings && typeof r.inventoryReadings === 'object') {
+                state.inventoryReadings = r.inventoryReadings;
+              }
+            })
+            .catch(() => {});
+        }
       } catch (err) {
         showToast('同期失敗: ' + (err && err.message ? err.message : '通信エラー'));
       }
@@ -771,7 +804,8 @@
           </div>
           <div class="btn-row">
             ${isShop
-              ? `<button type="button" class="btn btn-emerald btn-sm" data-action="open-picker">＋ 在庫から</button>
+              ? `<button type="button" class="btn btn-ghost btn-sm" style="border:1px solid #cbd5e1;font-weight:700;" data-action="open-store-modal">🏪 店舗管理</button>
+                 <button type="button" class="btn btn-emerald btn-sm" data-action="open-picker">＋ 在庫から</button>
                  <button type="button" class="btn btn-primary btn-sm" data-action="open-shop">＋ 追加</button>`
               : `<button type="button" class="btn btn-sky btn-sm" data-action="open-ai" data-mode="document">📄 書類AI</button>
                  <button type="button" class="btn btn-primary btn-sm" data-action="open-todo">＋ 追加</button>`}
@@ -794,7 +828,9 @@
       ['野菜', 'やさい'], ['果物', 'くだもの'], ['魚', 'さかな'], ['肉', 'にく'],
       ['お肉', 'おにく'], ['洗剤', 'せんざい'], ['柔軟剤', 'じゅうなんざい'], ['石鹸', 'せっけん'],
       ['歯磨き', 'はみがき'], ['歯ブラシ', 'はぶらし'], ['紙おむつ', 'かみおむつ'], ['お尻拭き', 'おしりふき'],
-      ['お茶', 'おちゃ'], ['水', 'みず'], ['珈琲', 'コーヒー'], ['紅茶', 'こうちゃ'],
+      ['電動鼻吸い機', 'でんどうはなすいき'], ['鼻吸い機', 'はなすいき'], ['体温計', 'たいおんけい'],
+      ['哺乳瓶', 'ほにゅうびん'], ['爪切り', 'つめきり'], ['綿棒', 'めんぼう'], ['加湿器', 'かしつき'],
+      ['離乳食', 'りにゅうしょく'], ['お茶', 'おちゃ'], ['水', 'みず'], ['珈琲', 'コーヒー'], ['紅茶', 'こうちゃ'],
     ];
 
     function normalizeSearchText(str) {
@@ -806,8 +842,11 @@
     function matchesInventoryQuery(name, rawQuery) {
       const q = normalizeSearchText(rawQuery);
       if (!q) return true;
-      const base = normalizeSearchText(name);
+      const rawName = String(name || '').trim();
+      const base = normalizeSearchText(rawName);
       if (base.includes(q)) return true;
+      const cached = (typeof state !== 'undefined' && state && state.inventoryReadings && state.inventoryReadings[rawName]) || '';
+      if (cached && normalizeSearchText(cached).includes(q)) return true;
       for (const [kanji, reading] of KANJI_READING_MAP) {
         const kNorm = normalizeSearchText(kanji);
         const rNorm = normalizeSearchText(reading);
@@ -880,6 +919,7 @@
         <div class="btn-row" style="margin-bottom:10px;">
           <button type="button" class="btn btn-sky btn-sm" data-action="open-ai" data-mode="receipt">🧾 レシートAI解析</button>
           <button type="button" class="btn btn-emerald btn-sm" data-action="open-ai" data-mode="product">📷 商品写真AI</button>
+          <button type="button" class="btn btn-ghost btn-sm" style="border:1px solid #cbd5e1;font-weight:700;" data-action="open-cat-modal">🏷️ カテゴリ管理</button>
           <button type="button" class="btn btn-primary btn-sm" data-action="open-inv-modal">＋ 手動追加</button>
         </div>
         <div class="search-row">
@@ -903,15 +943,29 @@
             <button type="button" class="btn btn-primary btn-sm" data-action="run-city-sync">今すぐ手動取得</button>
           </div>
         </div>
-        <div class="card" style="margin-bottom:10px;background:#f8fafc;">
-          <strong style="font-size:12px;display:block;margin-bottom:6px;">取得対象ページ（武蔵村山市公式4ページ）</strong>
-          <ul style="margin:0;padding-left:16px;font-size:11px;line-height:1.7;color:#475569;">
-            <li><a class="city-link" href="${esc(safeUrl('https://www.city.musashimurayama.lg.jp/kosodate/index.html'))}" target="_blank" rel="noopener noreferrer">子育て情報トップ</a></li>
-            <li><a class="city-link" href="${esc(safeUrl('https://www.city.musashimurayama.lg.jp/kosodate/azukeru/1012423/1003790.html'))}" target="_blank" rel="noopener noreferrer">保育所等募集状況一覧表</a></li>
-            <li><a class="city-link" href="${esc(safeUrl('https://www.city.musashimurayama.lg.jp/kosodate/azukeru/1012423/index.html'))}" target="_blank" rel="noopener noreferrer">保育所等入所案内</a></li>
-            <li><a class="city-link" href="${esc(safeUrl('https://www.city.musashimurayama.lg.jp/kosodate/todoke/1016360/1014847.html'))}" target="_blank" rel="noopener noreferrer">産後ケア事業</a></li>
-          </ul>
-        </div>
+        ${(() => {
+          const fallbackUrls = [
+            { name: '子育て情報トップ', url: 'https://www.city.musashimurayama.lg.jp/kosodate/index.html' },
+            { name: '保育所等募集状況一覧表', url: 'https://www.city.musashimurayama.lg.jp/kosodate/azukeru/1012423/1003790.html' },
+            { name: '保育所等入所案内', url: 'https://www.city.musashimurayama.lg.jp/kosodate/azukeru/1012423/index.html' },
+            { name: '産後ケア事業', url: 'https://www.city.musashimurayama.lg.jp/kosodate/todoke/1016360/1014847.html' },
+            { name: '子育てイベント情報', url: 'https://www.city.musashimurayama.lg.jp/kankou/event/kodomo/1001778/index.html' },
+            { name: '乳幼児健康診査', url: 'https://www.city.musashimurayama.lg.jp/kosodate/kenshin/kenshin/index.html' },
+            { name: '予防接種', url: 'https://www.city.musashimurayama.lg.jp/kosodate/kenshin/yobousesshu/index.html' },
+            { name: '手当（児童手当等）', url: 'https://www.city.musashimurayama.lg.jp/kosodate/teate/teate/index.html' },
+            { name: '子ども家庭支援センター', url: 'https://www.city.musashimurayama.lg.jp/kosodate/soudan/gyakutai/1008733.html' },
+          ];
+          const targetUrls = (state.city && Array.isArray(state.city.targetUrls) && state.city.targetUrls.length > 0)
+            ? state.city.targetUrls : fallbackUrls;
+          return `
+            <details class="card" style="margin-bottom:10px;background:#f8fafc;">
+              <summary style="font-size:12px;font-weight:700;cursor:pointer;color:#334155;list-style:disclosure-closed;">取得対象ページ（武蔵村山市公式 ${targetUrls.length}ページ）</summary>
+              <ul style="margin:8px 0 0;padding-left:16px;font-size:11px;line-height:1.8;color:#475569;">
+                ${targetUrls.map(t => `<li><a class="city-link" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener noreferrer">${esc(t.name)}</a></li>`).join('')}
+              </ul>
+            </details>
+          `;
+        })()}
         <div class="card-list">
           ${digests.length === 0
             ? '<div class="empty">まだ週次取得データがありません。「今すぐ手動取得」を試してください。</div>'
@@ -1001,12 +1055,35 @@
     const DEFAULT_INV_CATEGORIES = ['食料', '調味料', '日用品', 'その他'];
 
     function getInventoryCategories() {
-      const set = new Set(DEFAULT_INV_CATEGORIES);
+      const base = (Array.isArray(state.inventoryCategories) && state.inventoryCategories.length > 0)
+        ? state.inventoryCategories
+        : DEFAULT_INV_CATEGORIES;
+      const set = new Set(base);
       (state.inventory || []).forEach(i => {
         const c = String(i.category || '').trim();
         if (c) set.add(c);
       });
+      if (!set.has('その他')) set.add('その他');
       return Array.from(set);
+    }
+
+    function renderCategoryManageList() {
+      const box = document.getElementById('category-manage-list');
+      if (!box) return;
+      const cats = getInventoryCategories();
+      box.innerHTML = cats.map((cat, idx) => {
+        const count = (state.inventory || []).filter(i => (String(i.category || '').trim() || 'その他') === cat).length;
+        const isOther = cat === 'その他';
+        return `
+          <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">
+            <span style="flex:1;font-size:12px;font-weight:700;color:#0f172a;">${esc(cat)} <span style="font-size:10px;color:#64748b;font-weight:400;">(${count}件)</span></span>
+            ${isOther
+              ? '<span style="font-size:10px;color:#94a3b8;">退避先・固定</span>'
+              : `<button type="button" class="btn btn-ghost btn-sm" data-action="edit-category" data-idx="${idx}">修正</button>
+                 <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:11px;width:auto;" data-action="delete-category" data-idx="${idx}">削除</button>`}
+          </div>
+        `;
+      }).join('');
     }
 
     function openInventoryModal(id = null) {
@@ -1402,6 +1479,68 @@
         if (d && d.summary) memoParts.push(String(d.summary).trim());
         if (url) memoParts.push('公式ページ: ' + url);
         openTodoModal(null, { title: title + (url ? '（市HP確認）' : ''), category: '役所・手続き', memo: memoParts.join('\n') });
+      } else if (action === 'open-cat-modal') {
+        document.getElementById('new-category-input').value = '';
+        renderCategoryManageList();
+        document.getElementById('category-manage-modal').classList.remove('hidden');
+      } else if (action === 'add-category') {
+        const clean = document.getElementById('new-category-input').value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 20);
+        if (!clean) return showToast('カテゴリ名を入力してください');
+        const cur = getInventoryCategories();
+        if (cur.includes(clean)) return showToast('すでに登録されています');
+        if (cur.length >= 30) return showToast('カテゴリは最大30件です');
+        const snap = { inventoryCategories: cur.slice(), inventory: state.inventory.map(x => Object.assign({}, x)) };
+        const next = [...cur.filter(c => c !== 'その他'), clean, 'その他'];
+        state.inventoryCategories = next;
+        document.getElementById('new-category-input').value = '';
+        renderCategoryManageList();
+        render();
+        enqueueOptimisticWrite('カテゴリ追加', 'setInventoryCategories', { categories: next }, snap, res => {
+          if (res && Array.isArray(res.inventoryCategories)) state.inventoryCategories = res.inventoryCategories;
+        });
+      } else if (action === 'edit-category') {
+        const idx = Number(btn.dataset.idx);
+        const cur = getInventoryCategories();
+        const oldName = cur[idx];
+        if (!oldName || oldName === 'その他') return;
+        const input = prompt('カテゴリ名を修正', oldName);
+        if (input === null) return;
+        const nextName = input.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 20);
+        if (!nextName) return showToast('カテゴリ名を入力してください');
+        if (nextName === oldName) return;
+        if (cur.includes(nextName)) return showToast('同じカテゴリ名がすでに存在します');
+        const snap = { inventoryCategories: cur.slice(), inventory: state.inventory.map(x => Object.assign({}, x)) };
+        const next = cur.map(c => c === oldName ? nextName : c);
+        state.inventoryCategories = next;
+        state.inventory.forEach(i => { if (String(i.category || '').trim() === oldName) i.category = nextName; });
+        renderCategoryManageList();
+        render();
+        enqueueOptimisticWrite('カテゴリ修正', 'setInventoryCategories', { categories: next, renameMap: { [oldName]: nextName } }, snap, res => {
+          if (res && Array.isArray(res.inventoryCategories)) state.inventoryCategories = res.inventoryCategories;
+          if (res && Array.isArray(res.inventory)) state.inventory = res.inventory;
+          render();
+        });
+      } else if (action === 'delete-category') {
+        const idx = Number(btn.dataset.idx);
+        const cur = getInventoryCategories();
+        const target = cur[idx];
+        if (!target || target === 'その他') return;
+        const affected = (state.inventory || []).filter(i => String(i.category || '').trim() === target).length;
+        const msg = affected > 0
+          ? `カテゴリ「${target}」を削除しますか？\n該当する在庫 ${affected}件は「その他」へ移動します。`
+          : `カテゴリ「${target}」を削除しますか？`;
+        if (!confirm(msg)) return;
+        const snap = { inventoryCategories: cur.slice(), inventory: state.inventory.map(x => Object.assign({}, x)) };
+        const next = cur.filter(c => c !== target);
+        state.inventoryCategories = next;
+        state.inventory.forEach(i => { if (String(i.category || '').trim() === target) i.category = 'その他'; });
+        renderCategoryManageList();
+        render();
+        enqueueOptimisticWrite('カテゴリ削除', 'setInventoryCategories', { categories: next }, snap, res => {
+          if (res && Array.isArray(res.inventoryCategories)) state.inventoryCategories = res.inventoryCategories;
+          if (res && Array.isArray(res.inventory)) state.inventory = res.inventory;
+          render();
+        });
       } else if (action === 'open-inv-modal') {
         openInventoryModal();
       } else if (action === 'edit-inv') {
@@ -1435,6 +1574,10 @@
         render();
         showToast(orig ? `「${name}」を更新しました` : `「${name}」を在庫に追加しました`);
         enqueueOptimisticWrite(orig ? '在庫更新' : '在庫追加', 'upsertInventory', payload, snap, res => {
+          if (res && res.reading && res.item && res.item.name) {
+            if (!state.inventoryReadings) state.inventoryReadings = {};
+            state.inventoryReadings[String(res.item.name).trim()] = res.reading;
+          }
           if (res && res.item) {
             state.inventory = state.inventory.filter(x => String(x.id) !== String(tempId) || String(res.item.id) === String(tempId));
             upsertLocalInventory(res.item);
@@ -1466,6 +1609,12 @@
       } else if (action === 'run-city-sync') {
         try {
           const res = await callGas('runCitySync', {}, '武蔵村山市HPを取得・要約中...');
+          if (res && res.unchanged) {
+            if (res.city) state.city = res.city;
+            render();
+            showToast('前回から更新はありませんでした（メール送信・追加登録なし）');
+            return;
+          }
           if (res.city) {
             state.city = res.city;
             render();
