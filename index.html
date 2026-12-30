@@ -1198,12 +1198,14 @@
 
       const digests = activeDigests;
       const weeklyMailEnabled = !(state.city && state.city.weeklyMailEnabled === false);
+      const lastFetchedRaw = (state.city && state.city.lastFetchedAt) ? String(state.city.lastFetchedAt).slice(0, 16).replace('T', ' ') : '';
       return subtabBar + `
         <div class="card" style="margin-bottom:10px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <strong style="font-size:12px;">週次メール配信（毎週月曜 9:00 JST）</strong>
             <span class="tag ${weeklyMailEnabled ? 'tag-teal' : 'tag-gray'}">${weeklyMailEnabled ? '稼働中' : '停止中'}</span>
           </div>
+          <div style="font-size:11px;color:#64748b;margin-bottom:8px;">最終取得: ${esc(lastFetchedRaw || '未取得')}</div>
           <div class="grid-2">
             <button type="button" class="btn ${weeklyMailEnabled ? 'btn-ghost' : 'btn-emerald'} btn-sm" data-action="toggle-weekly-mail">${weeklyMailEnabled ? '週次メールを停止' : '週次メールを再開'}</button>
             <button type="button" class="btn btn-primary btn-sm" data-action="run-city-sync">今すぐ手動取得</button>
@@ -1702,7 +1704,7 @@
         state.todoAssigneeFilter = btn.dataset.val || 'all';
         render();
       } else if (action === 'set-city-subtab') {
-        state.citySubTab = btn.dataset.val === 'vacancy' ? 'vacancy' : 'news';
+        state.citySubTab = ['news', 'vacancy', 'history'].includes(btn.dataset.val) ? btn.dataset.val : 'news';
         render();
       } else if (action === 'set-vac-age') {
         state.vacAge = btn.dataset.val;
