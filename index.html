@@ -7,7 +7,7 @@
   <title>おうちアプリ</title>
   <meta name="apple-mobile-web-app-title" content="おうちアプリ" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -633,6 +633,26 @@
       }
     }
 
+    // ISS-028: 更新系APIの戻り値でstateを即時反映し、毎回全件syncAll()の2往復目を回避
+    function upsertLocalTodo(item, fallbackPayload) {
+      const rec = item ? Object.assign({}, item) : Object.assign({}, fallbackPayload);
+      if (!rec || !rec.id) return false;
+      const idx = state.todos.findIndex(t => String(t.id) === String(rec.id));
+      if (idx >= 0) state.todos[idx] = Object.assign({}, state.todos[idx], rec);
+      else state.todos.unshift(rec);
+      return true;
+    }
+
+    function upsertLocalInventory(item, fallbackPayload) {
+      const rec = item ? Object.assign({}, item) : Object.assign({}, fallbackPayload);
+      if (!rec || !rec.id) return false;
+      const idx = state.inventory.findIndex(x => String(x.id) === String(rec.id));
+      if (idx >= 0) state.inventory[idx] = Object.assign({}, state.inventory[idx], rec);
+      else state.inventory.push(rec);
+      return true;
+    }
+
+
     function switchTab(tab) {
       state.tab = tab;
       const titles = { todo: 'To-Do', inventory: '在庫', city: '市情報（武蔵村山市）' };
@@ -985,32 +1005,36 @@
         if (mode === 'document') {
           for (const it of state.pendingAiItems) {
             if (!it.title) continue;
-            await callGas('upsertTodo', {
+            const docPayload = {
               type: 'todo',
               title: it.title,
               category: it.category || '役所・手続き',
               due_date: it.due_date || '',
               assignee: 'どちらでも',
               status: 'open',
-            }, 'To-Doを登録中...');
+            };
+            const res = await callGas('upsertTodo', docPayload, 'To-Doを登録中...');
+            upsertLocalTodo(res.item, Object.assign({ id: res.id }, docPayload));
             count++;
           }
           showToast(`確認済みTo-Doを${count}件登録しました`);
         } else {
           for (const it of state.pendingAiItems) {
             if (!it.name) continue;
-            await callGas('upsertInventory', {
+            const invPayload = {
               name: it.name,
               category: it.category || '食料',
               qty: Math.max(1, Number(it.qty) || 1),
               unit: it.unit || '個',
-            }, '在庫へ反映中...');
+            };
+            const res = await callGas('upsertInventory', invPayload, '在庫へ反映中...');
+            upsertLocalInventory(res.item, Object.assign({ id: res.id }, invPayload, { qty: res.qty || invPayload.qty }));
             count++;
           }
           showToast(`確認済み在庫を${count}件反映しました`);
         }
         document.getElementById('ai-review-modal').classList.add('hidden');
-        await syncAll();
+        render();
       } catch (err) {
         showToast('登録失敗: ' + (err && err.message ? err.message : '通信エラー'));
       }
@@ -1072,10 +1096,11 @@
         };
         if (orig) payload.id = orig.id;
         try {
-          await callGas('upsertTodo', payload, orig ? '更新中...' : '保存中...');
+          const res = await callGas('upsertTodo', payload, orig ? '更新中...' : '保存中...');
+          if (upsertLocalTodo(res.item, Object.assign({ id: res.id }, payload))) render();
+          else await syncAll();
           document.getElementById('todo-modal').classList.add('hidden');
           showToast(orig ? 'To-Doを更新しました' : 'To-Doを追加しました');
-          await syncAll();
         } catch (err) {
           showToast('保存失敗: ' + (err && err.message ? err.message : '通信エラー'));
         }
@@ -1099,10 +1124,11 @@
         };
         if (orig) payload.id = orig.id;
         try {
-          await callGas('upsertTodo', payload, orig ? '更新中...' : '買い物リストへ登録中...');
+          const res = await callGas('upsertTodo', payload, orig ? '更新中...' : '買い物リストへ登録中...');
+          if (upsertLocalTodo(res.item, Object.assign({ id: res.id }, payload))) render();
+          else await syncAll();
           document.getElementById('shopping-modal').classList.add('hidden');
           showToast(orig ? '買い物アイテムを更新しました' : `「${rawName}」を買い物リストに追加しました`);
-          await syncAll();
         } catch (err) {
           showToast('保存失敗: ' + (err && err.message ? err.message : '通信エラー'));
         }
@@ -1110,8 +1136,10 @@
         const item = state.todos.find(t => String(t.id) === String(btn.dataset.id));
         if (!item) return;
         try {
-          await callGas('upsertTodo', Object.assign({}, item, { status: isTodoDone(item) ? 'open' : 'done' }), '更新中...');
-          await syncAll();
+          const nextPayload = Object.assign({}, item, { status: isTodoDone(item) ? 'open' : 'done' });
+          const res = await callGas('upsertTodo', nextPayload, '更新中...');
+          if (upsertLocalTodo(res.item, Object.assign({ id: res.id }, nextPayload))) render();
+          else await syncAll();
         } catch (err) {
           showToast('更新失敗: ' + (err && err.message ? err.message : '通信エラー'));
         }
@@ -1125,8 +1153,16 @@
         if (inv) openShoppingModal(null, { name: inv.name });
       } else if (action === 'adjust-stock') {
         try {
-          await callGas('adjustStock', { id: btn.dataset.id, delta: Number(btn.dataset.delta || 0) }, '在庫を更新中...');
-          await syncAll();
+          const res = await callGas('adjustStock', { id: btn.dataset.id, delta: Number(btn.dataset.delta || 0) }, '在庫を更新中...');
+          const target = state.inventory.find(x => String(x.id) === String(btn.dataset.id));
+          if (target && typeof res.qty === 'number') {
+            target.qty = res.qty;
+            if (res.updated_by) target.updated_by = res.updated_by;
+            if (res.updated_at) target.updated_at = res.updated_at;
+            updateInventoryListOnly();
+          } else {
+            await syncAll();
+          }
         } catch (err) {
           showToast('在庫更新失敗: ' + (err && err.message ? err.message : '通信エラー'));
         }
@@ -1149,10 +1185,11 @@
         const qty = Math.max(1, parseInt(document.getElementById('inv-qty-input').value, 10) || 1);
         const unit = document.getElementById('inv-unit-input').value.trim() || '個';
         try {
-          await callGas('upsertInventory', { name, category, qty, unit }, '在庫を追加中...');
+          const res = await callGas('upsertInventory', { name, category, qty, unit }, '在庫を追加中...');
+          if (upsertLocalInventory(res.item, { id: res.id, name, category, qty: res.qty || qty, unit })) render();
+          else await syncAll();
           document.getElementById('inventory-modal').classList.add('hidden');
           showToast(`「${name}」を在庫に追加しました`);
-          await syncAll();
         } catch (err) {
           showToast('在庫追加失敗: ' + (err && err.message ? err.message : '通信エラー'));
         }
@@ -1171,8 +1208,13 @@
       } else if (action === 'run-city-sync') {
         try {
           const res = await callGas('runCitySync', {}, '武蔵村山市HPを取得・要約中...');
+          if (res.city) {
+            state.city = res.city;
+            render();
+          } else {
+            await syncAll();
+          }
           showToast(`取得完了（${res.count || 0}件）`);
-          await syncAll();
         } catch (err) {
           showToast('取得失敗: ' + (err && err.message ? err.message : '通信エラー'));
         }
